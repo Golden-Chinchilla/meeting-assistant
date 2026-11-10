@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
   type EditableNote,
   type NoteLanguage,
+  type NoteContent,
   noteContentSchema,
   noteWriteSchema,
   noteResponseSchema,
@@ -404,7 +405,7 @@ function NoteHistory({
     <Dialog title={t("编辑历史")} onClose={onClose}>
       <p className="muted">
         {t(
-          "保留原始 AI 纪要、每次人工保存和已发布的翻译。当前显示所选纪要语言。",
+          "保留原始纪要、人工保存和翻译记录，按当次操作语言展示；可展开另一语言快照。",
         )}
       </p>
       {history.isPending && <p role="status">{t("加载中…")}</p>}
@@ -422,32 +423,43 @@ function NoteHistory({
       <ol className="note-history">
         {history.data?.pages
           .flatMap((p) => p.revisions)
-          .map((revision) => (
-            <li key={revision.id}>
-              <div className="revision-meta">
-                <strong>
-                  {revision.event === "generated"
-                    ? t("AI 原始结果")
-                    : revision.event === "edit"
-                      ? t("人工保存")
-                      : revision.event === "retry"
-                        ? t("重试翻译")
-                        : t("翻译同步")}{" "}
-                  · v{revision.version}
-                </strong>
-                <time dateTime={revision.createdAt}>
-                  {new Date(revision.createdAt).toLocaleString(uiLocale())}
-                </time>
-              </div>
-              <p>{revision.content[language].text}</p>
-              {revision.content[language].owner && (
-                <p>{revision.content[language].owner}</p>
-              )}
-              {revision.content[language].deadline && (
-                <p>{revision.content[language].deadline}</p>
-              )}
-            </li>
-          ))}
+          .map((revision) => {
+            const shown = revision.language ?? language;
+            const other = shown === "zh" ? "en" : "zh";
+            return (
+              <li key={revision.id}>
+                <div className="revision-meta">
+                  <strong>
+                    {revision.event === "generated"
+                      ? t("AI 原始结果")
+                      : revision.event === "edit"
+                        ? t("人工保存")
+                        : revision.event === "retry"
+                          ? t("重试翻译")
+                          : t("翻译同步")}{" "}
+                    · {shown === "zh" ? "中文" : "English"} · v
+                    {revision.version}
+                  </strong>
+                  <time dateTime={revision.createdAt}>
+                    {new Date(revision.createdAt).toLocaleString(uiLocale())}
+                  </time>
+                </div>
+                <RevisionContent
+                  content={revision.content[shown]}
+                  language={shown}
+                />
+                <details className="revision-other-language">
+                  <summary>
+                    {t("另一语言快照")} · {other === "zh" ? "中文" : "English"}
+                  </summary>
+                  <RevisionContent
+                    content={revision.content[other]}
+                    language={other}
+                  />
+                </details>
+              </li>
+            );
+          })}
       </ol>
       {history.hasNextPage && (
         <button
@@ -459,5 +471,29 @@ function NoteHistory({
         </button>
       )}
     </Dialog>
+  );
+}
+
+function RevisionContent({
+  content,
+  language,
+}: {
+  content: NoteContent;
+  language: NoteLanguage;
+}) {
+  return (
+    <div lang={language === "zh" ? "zh-CN" : "en"}>
+      <p>{content.text}</p>
+      {content.owner && (
+        <p>
+          {t("负责人")}: {content.owner}
+        </p>
+      )}
+      {content.deadline && (
+        <p>
+          {t("期限")}: {content.deadline}
+        </p>
+      )}
+    </div>
   );
 }

@@ -1,5 +1,8 @@
 // Source-language keys keep UI copy readable; meeting content is never passed through this catalogue.
 export const english: Record<string, string> = {
+  另一语言快照: "Snapshot in the other language",
+  "保留原始纪要、人工保存和翻译记录，按当次操作语言展示；可展开另一语言快照。":
+    "Original notes, edits, and translations are shown in the language of each operation. Expand a record to see its other-language snapshot.",
   "正在打开会议空间…": "Opening your workspace…",
   重新连接: "Reconnect",
   "网络连接失败，请检查网络后重试。":
