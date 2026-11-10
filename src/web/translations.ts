@@ -1,5 +1,7 @@
 // Source-language keys keep UI copy readable; meeting content is never passed through this catalogue.
 export const english: Record<string, string> = {
+  "调整会议列表宽度": "Resize meeting list",
+  "拖动调整宽度，双击恢复默认": "Drag to resize; double-click to reset",
   "说话人数（可选）": "Speaker count (optional)",
   自动识别: "Detect automatically",
   "仅在确定人数时设置；不确定请保留自动。":

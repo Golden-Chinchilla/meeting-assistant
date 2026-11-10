@@ -20,6 +20,7 @@ import { ProcessingPanel } from "./ProcessingPanel";
 import { AudioPlayer, playbackTime } from "./AudioPlayer";
 import { Dialog } from "./ui/Dialog";
 import { Icon } from "./ui/Icon";
+import { SidebarResizer } from "./ui/SidebarResizer";
 const statuses: Record<MeetingStatus, string> = {
   draft: "草稿",
   uploading: "上传中",
@@ -36,11 +37,32 @@ const date = (value: string) =>
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(value));
-export function StatusLabel({ status }: { status: MeetingStatus }) {
+export function StatusLabel({ status, iconOnly = false, uploadProgress }: {
+  status: MeetingStatus;
+  iconOnly?: boolean;
+  uploadProgress?: number | null;
+}) {
+  const progress = uploadProgress != null && Number.isFinite(uploadProgress)
+    ? Math.max(0, Math.min(1, uploadProgress)) : null;
+  const current = progress !== null ? "uploading" : status;
+  const label = `${t(statuses[current])}${progress !== null ? ` ${Math.round(progress * 100)}%` : ""}`;
+  const loading = ["transcribing", "generating"].includes(current);
+  const name = current === "draft" ? "file" : current === "queued" ? "clock"
+    : current === "completed" ? "checkCircle" : current === "failed" ? "alertCircle"
+    : current === "uploading" ? "upload" : "loader";
   return (
-    <span className={`status-label status-${status}`} title={t(statuses[status])}>
-      <span aria-hidden="true" />
-      {t(statuses[status])}
+    <span className={`status-label status-${current}${iconOnly ? " status-icon-only" : ""}`} title={label}>
+      {progress !== null ? (
+        <span className="status-progress" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <circle className="status-progress-track" cx="12" cy="12" r="10" strokeWidth="2" />
+            <circle cx="12" cy="12" r="10" pathLength="100" stroke="currentColor" strokeWidth="2"
+              strokeDasharray={`${progress * 100} 100`} transform="rotate(-90 12 12)" />
+          </svg>
+          <Icon name="upload" size={9} />
+        </span>
+      ) : <span className={loading ? "status-spinner" : "status-icon"}><Icon name={name} size={14} /></span>}
+      <span className="status-text">{label}</span>
     </span>
   );
 }
@@ -61,12 +83,19 @@ export function MeetingDashboard({
   onLeave: () => void;
 }) {
   const client = useQueryClient();
+  const dashboardRef = useRef<HTMLElement>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [notice, setNotice] = useState("");
   const [actionError, setActionError] = useState("");
   const [dialog, setDialog] = useState<"create" | "access" | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [uploadState, setUploadState] = useState<{ id: string; progress: number } | null>(null);
+  const uploadChanged = useCallback((id: string, progress: number | null) => {
+    setUploadState((previous) => progress === null
+      ? previous?.id === id ? null : previous
+      : { id, progress });
+  }, []);
   const sidebarCloseRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -150,7 +179,8 @@ export function MeetingDashboard({
     [client, userId],
   );
   return (
-    <main className="dashboard">
+    <main className="dashboard" ref={dashboardRef}>
+      <SidebarResizer container={dashboardRef} />
       {sidebarOpen && (
         <button
           className="sidebar-scrim"
@@ -268,7 +298,8 @@ export function MeetingDashboard({
                             )}
                           </span>
                         )}
-                        <StatusLabel status={meeting.status} />
+                        <StatusLabel status={meeting.status} iconOnly
+                          uploadProgress={uploadState?.id === meeting.id ? uploadState.progress : null} />
                       </span>
                     </button>
                   </li>
@@ -332,6 +363,8 @@ export function MeetingDashboard({
             key={activeId}
             id={activeId}
             userId={userId}
+            uploadProgress={uploadState?.id === activeId ? uploadState.progress : null}
+            onUploadProgress={uploadChanged}
             onExpired={onLeave}
             onChanged={changed}
             onDeleted={() => setSelectedId(null)}
@@ -425,12 +458,16 @@ function MeetingDetail({
   onExpired,
   onChanged,
   onDeleted,
+  uploadProgress,
+  onUploadProgress,
 }: {
   id: string;
   userId: string;
   onExpired: () => void;
   onChanged: (message: string) => Promise<void>;
   onDeleted: () => void;
+  uploadProgress: number | null;
+  onUploadProgress: (id: string, progress: number | null) => void;
 }) {
   const client = useQueryClient();
   const queryKey = ["meeting", userId, id];
@@ -479,6 +516,8 @@ function MeetingDetail({
       onExpired={onExpired}
       onDeleted={onDeleted}
       onChanged={onChanged}
+      uploadProgress={uploadProgress}
+      onUploadProgress={onUploadProgress}
       onUpdated={(meeting) => client.setQueryData(queryKey, { meeting })}
     />
   );
@@ -490,6 +529,8 @@ function MeetingEditor({
   onChanged,
   onDeleted,
   onUpdated,
+  uploadProgress,
+  onUploadProgress,
 }: {
   meeting: Meeting;
   userId: string;
@@ -497,6 +538,8 @@ function MeetingEditor({
   onChanged: (message: string) => Promise<void>;
   onDeleted: () => void;
   onUpdated: (meeting: Meeting) => void;
+  uploadProgress: number | null;
+  onUploadProgress: (id: string, progress: number | null) => void;
 }) {
   const [title, setTitle] = useState(meeting.title);
   const [renameOpen, setRenameOpen] = useState(false);
@@ -568,7 +611,7 @@ function MeetingEditor({
               {playbackTime(meeting.audio.durationMs / 1000)}
             </span>
           ) : null}
-          <StatusLabel status={meeting.status} />
+          <StatusLabel status={meeting.status} uploadProgress={uploadProgress} />
         </div>
       </header>
       <AudioPanel
@@ -577,6 +620,7 @@ function MeetingEditor({
         onExpired={onExpired}
         onBusy={setAudioBusy}
         onChanged={updated}
+        onUploadProgress={onUploadProgress}
       />
       <ProcessingPanel
         meeting={meeting}

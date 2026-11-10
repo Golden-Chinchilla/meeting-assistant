@@ -46,7 +46,12 @@ button {
   line-height: 1.4;
   transition:
     background 140ms,
-    border-color 140ms;
+    border-color 140ms,
+    transform 100ms;
+}
+.primary:active:not(:disabled),
+.secondary:active:not(:disabled) {
+  transform: translateY(1px);
 }
 button:disabled {
   cursor: not-allowed;
@@ -205,6 +210,39 @@ input::placeholder {
 /* The directory is navigation; the document owns the workspace. */
 .dashboard {
   min-height: 100dvh;
+  --sidebar-width: clamp(220px, var(--preferred-sidebar-width, 242px), min(420px, calc(100vw - 520px)));
+}
+.sidebar-resizer {
+  position: fixed;
+  z-index: 25;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--sidebar-width) - 4px);
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.sidebar-resizer::after {
+  content: "";
+  position: absolute;
+  inset: 0 3px;
+  background: var(--amber);
+  opacity: 0;
+  transition: opacity 140ms;
+}
+.sidebar-resizer:hover::after,
+.sidebar-resizer:focus-visible::after,
+.dashboard[data-sidebar-resizing] .sidebar-resizer::after {
+  opacity: 1;
+}
+.sidebar-resizer:focus-visible {
+  outline: 2px solid #517db4;
+  outline-offset: -2px;
+}
+.dashboard[data-sidebar-resizing],
+.dashboard[data-sidebar-resizing] * {
+  cursor: col-resize !important;
+  user-select: none;
 }
 .sidebar {
   width: var(--sidebar-width);
@@ -326,15 +364,9 @@ input::placeholder {
   font-variant-numeric: tabular-nums;
 }
 .row-meta .status-label {
-  display: block;
-  max-width: 64px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: inline-flex;
   font-size: 12px;
   gap: 5px;
-}
-.row-meta .status-label > span {
-  display: none;
 }
 .sidebar-footer {
   border-top: 1px solid var(--line);
@@ -449,22 +481,50 @@ input::placeholder {
   gap: 7px;
   white-space: nowrap;
 }
-.status-label > span {
-  width: 6px;
-  height: 6px;
-  background: #9cabb5;
-  border-radius: 50%;
+.status-icon,
+.status-spinner,
+.status-progress {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
 }
-.status-completed > span {
-  background: #5d8b76;
+.status-completed .status-icon {
+  color: #5d8b76;
 }
-.status-failed > span {
-  background: #b76b5d;
+.status-failed .status-icon {
+  color: #b76b5d;
 }
-.status-transcribing > span,
-.status-generating > span,
-.status-uploading > span {
-  background: var(--amber);
+.status-spinner,
+.status-progress {
+  color: #a8731b;
+}
+.status-spinner {
+  animation: status-rotate 1.2s linear infinite;
+}
+@keyframes status-rotate {
+  to { transform: rotate(360deg); }
+}
+.status-progress {
+  position: relative;
+}
+.status-progress > svg:last-child {
+  position: absolute;
+}
+.status-progress-track {
+  stroke: var(--line);
+}
+.status-icon-only .status-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .draft-footer {
   margin: 36px 38px;
@@ -1129,6 +1189,13 @@ input[type="range"]::-moz-range-thumb {
 .dialog::backdrop {
   background: #24354666;
 }
+.dialog[open] {
+  animation: dialog-appear 140ms ease-out;
+}
+@keyframes dialog-appear {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .dialog-heading {
   display: flex;
   gap: 20px;
@@ -1153,7 +1220,9 @@ input[type="range"]::-moz-range-thumb {
   position: fixed;
   z-index: 80;
   left: calc(50% + var(--sidebar-width) / 2);
-  transform: translateX(-50%);
+  transform: translate(-50%, 6px);
+  opacity: 0;
+  transition: opacity 140ms, transform 140ms;
   bottom: calc(var(--dock-height) + 20px);
   background: var(--ink);
   color: white;
@@ -1169,6 +1238,8 @@ input[type="range"]::-moz-range-thumb {
 }
 .toast-visible {
   padding: 11px 16px;
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 /* Access and code saving share the same typography and quiet workspace palette. */
@@ -1280,7 +1351,6 @@ input[type="range"]::-moz-range-thumb {
 
 @media (min-width: 1600px) {
   :root {
-    --sidebar-width: 264px;
     --inspector-width: 370px;
   }
   .document-flow {
@@ -1327,6 +1397,12 @@ input[type="range"]::-moz-range-thumb {
   }
 }
 @media (max-width: 760px) {
+  .dashboard {
+    --sidebar-width: 0px;
+  }
+  .sidebar-resizer {
+    display: none;
+  }
   :root {
     --sidebar-width: 0px;
     --dock-height: 112px;

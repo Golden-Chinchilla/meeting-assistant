@@ -27,12 +27,14 @@ export function AudioPanel({
   onChanged,
   onExpired,
   onBusy,
+  onUploadProgress,
 }: {
   meeting: Meeting;
   userId: string;
   onChanged: () => Promise<void>;
   onExpired: () => void;
   onBusy: (busy: boolean) => void;
+  onUploadProgress: (id: string, progress: number | null) => void;
 }) {
   const client = useQueryClient();
   const [source, setSource] = useState<AudioSource | null>(null);
@@ -69,8 +71,9 @@ export function AudioPanel({
     return () => {
       mounted.current = false;
       controller.current?.abort();
+      onUploadProgress(meeting.id, null);
     };
-  }, []);
+  }, [meeting.id, onUploadProgress]);
   useEffect(() => {
     if (!uploading) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -109,6 +112,8 @@ export function AudioPanel({
     const abort = new AbortController();
     controller.current = abort;
     setUploading(true);
+    setProgress(0);
+    onUploadProgress(meeting.id, 0);
     setError("");
     setInfo("");
     try {
@@ -117,7 +122,10 @@ export function AudioPanel({
         source,
         abort.signal,
         (value) => {
-          if (mounted.current) setProgress(value);
+          if (mounted.current) {
+            setProgress(value);
+            onUploadProgress(meeting.id, value);
+          }
         },
         (upload) => client.setQueryData(uploadKey, { upload }),
       );
@@ -136,6 +144,7 @@ export function AudioPanel({
       }
     } finally {
       controller.current = null;
+      onUploadProgress(meeting.id, null);
       if (mounted.current) {
         setUploading(false);
         void client.invalidateQueries({ queryKey: uploadKey });
