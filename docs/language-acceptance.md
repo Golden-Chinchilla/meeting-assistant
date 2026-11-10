@@ -47,6 +47,21 @@
 
 在本地复用真实转写作纪要回归，不重新调用 ASR：新生成结果只保留“偏年轻化、年龄不必严格”的方向，没有将争议年龄范围写入确认项。重审旧候选移除了带不清楚年龄细节的行动项，但仍可能保留粗略范围，说明模型审核不构成事实保证。另通过真实 Gateway 调用确认：明确后续撤回的决定会被拒绝，原英语长会议的两条明确未来承诺仍被保留。构造的撤回文字用例不属于真实音频测试。
 
+## 线上复测与发布
+
+本地真实语言验收和常规检查通过后，先提交推送 `535fa51`，应用生产 D1 0005，再部署。第一轮线上中文结果暴露了上述数值歧义，回到本地修复和回归；50 项自动检查、类型检查、构建及真实 Gateway 纪要回归通过后，提交推送 `df4cd8e` 并部署。当前代码部署版本为 `e17bf530-dea1-4268-97f0-5fd3e5ccdcad`。没有在未做本地验证时直接发布修复。
+
+| 最终线上素材/配置 | 时长 | 发言段/说话组 | 议题/决策/行动/问题 |
+| --- | --- | --- | --- |
+| AliMeeting，自动人数，修正版独立完整任务 | 240 秒 | 27 / A–D | 4 / 1 / 1 / 3 |
+| ASCEND，页面选择已知人数 2 | 240 秒 | 28 / A–B | 7 / 0 / 0 / 1 |
+
+中文修正版于 12:43:01 UTC 完成，确认项仅保留“产品定位主推年轻化方向”，行动项为“后续再确定产品颜色”，没有带入有争议的年龄范围，负责人和期限均为空。初版任务及结果保留作为对照。混说任务于 12:43:41 UTC 完成，保留 boys、girls、tennis 和整句英文；体育交流没有被写成会议决策或未来任务。纪要生成有随机性，线上与本地的议题数量不要求一致。
+
+两场线上均完成真实分片上传、私有 R2 保存、Workflows 转写、双语纪要和依据核查；脚本验证独立会话读取、Range 回放、已完成请求幂等，以及已提交人数不可改写。混说任务由实际页面选择人数并启动，随后脚本只读核验完成结果，没有重新调用模型。
+
+线上浏览器确认两场状态为已完成；混说页面可切换中英文纪要、显示 28 段中英转写，第二段定位到 17.04 秒；播放与暂停正常，媒体时长 240 秒、无媒体错误，浏览器无 warning/error。本次测试不等于完整逐字或逐句说话人准确率验收。
+
 ## 质量边界
 
 - 自动多分组的基线仍保留。短句、重叠、近似声音仍可能误归属；人数提示是约束，不是身份保证。
@@ -69,6 +84,9 @@ RUN_PAID_ACCEPTANCE=1 node scripts/test-language-meetings.mjs
 pnpm test:integration
 pnpm typecheck
 pnpm build
+# 线上只在本地验证、推送和部署完成后运行；已完成任务复用保存的 ID：
+RUN_PAID_ACCEPTANCE=1 node scripts/test-language-meetings.mjs --production --case alimeeting-zh --label context-review --check-deferred-range
+RUN_PAID_ACCEPTANCE=1 node scripts/test-language-meetings.mjs --production --case ascend-mixed-two-speakers
 ```
 
-任务与访问码保存在 `.local-test/language-acceptance-local.json`，模型结果、原始对照和诊断保存在 `.local-test/language-audio/`，均被 Git 忽略。已完成的任务只读复查，不重新转写；失败需先核对，之后才显式 `--retry`。
+任务与访问码保存在 `.local-test/language-acceptance-local.json` 和 `.local-test/language-acceptance-production.json`，模型结果、原始对照和诊断保存在 `.local-test/language-audio/`，均被 Git 忽略。已完成的任务只读复查，不重新转写；失败需先核对，之后才显式 `--retry`。交付前本地 `ALLOW_LOCAL_PROCESSING` 和 `ALLOW_LOCAL_TRANSLATION` 已恢复为 false。
