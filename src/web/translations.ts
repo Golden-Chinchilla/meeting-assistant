@@ -1,5 +1,8 @@
 // Source-language keys keep UI copy readable; meeting content is never passed through this catalogue.
 export const english: Record<string, string> = {
+  调整原话面板宽度: "Resize source panel",
+  暂停此段: "Pause this segment",
+  "文字进度按发言时长估算，非逐词对齐": "Text progress is estimated from segment duration, not word-aligned",
   "调整会议列表宽度": "Resize meeting list",
   "拖动调整宽度，双击恢复默认": "Drag to resize; double-click to reset",
   "说话人数（可选）": "Speaker count (optional)",
@@ -240,8 +243,6 @@ export const english: Record<string, string> = {
   关闭并保留草稿: "Close and keep draft",
   保存并同步: "Save and translate",
   编辑历史: "Edit history",
-  "保留原始 AI 纪要、每次人工保存和已发布的翻译。当前显示所选纪要语言。":
-    "Original AI notes, saved edits, and published translations are kept. Showing the selected note language.",
   "AI 原始结果": "Original AI result",
   人工保存: "Human edit",
   翻译同步: "Translation",

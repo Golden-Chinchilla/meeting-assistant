@@ -70,7 +70,7 @@ pnpm db:migrate:local
 - `pnpm preview`：构建产物可启动，首页与健康接口可访问。
 - 文档本地链接检查：通过。
 
-以上为历史骨架验证。身份与会议阶段新增验证见下方；文件上传、录音、AI 调用及线上部署仍未实现。
+以上仅记录骨架阶段当时的验证范围。当前音频、AI、编辑与线上部署均已实现，后续记录见下方及 README 链接的各阶段验收。
 
 ## 身份与历史验证（2026-11-10）
 
@@ -86,19 +86,19 @@ pnpm test:integration
 
 注意：新增 React Query 时，已有开发服务曾产生一次 HMR 依赖失配；重启开发服务并重新优化依赖后恢复正常，刷新后的浏览器日志无 error/warn。若在运行中的 dev 服务新增依赖遇到类似情况，停止服务后执行 `pnpm dev --force`。
 
-## 已配置的云端资源（2026-11-10）
+## 首次配置云端资源记录（2026-11-10）
 
 - GitHub 私有仓库：https://github.com/Golden-Chinchilla/meeting-assistant
 - Cloudflare Worker：https://meeting-assistant.gaojieli2020.workers.dev
 - D1 数据库：`meeting-assistant`，ID `8372a2fe-87c2-4922-ab9b-c108cfe8d3a3`。
 - R2 私有桶：`meeting-assistant-recordings`，Standard；未启用公开访问。
 - 应用部署环境变量：APP_ENV=production、AI_GATEWAY_MODEL=openai/gpt-5.4-mini。
-- 当前生产 Secrets 列表为空；本地两个 Key 字段也为空，没有配置真实 AI 凭据。
+- 首次身份版本部署时尚未配置生产 Secrets；后续已配置 AI 和上传签名凭据，当前字段与状态见 [环境变量清单](environment.md)。
 - 未配置 GitHub→Cloudflare 自动构建集成，未邀请评审 collaborator（提交前单独处理）。
 
 真实 HTTPS 冒烟检查已通过健康接口、Secure/HttpOnly Cookie、会议持久化、独立会话同码找回、草稿删除和退出。验证生成的临时用户和数据已清理。开发机本地数据库与线上数据库分离。
 
-生产 Key 后续分别通过 `pnpm exec wrangler secret put AI_GATEWAY_API_KEY` 和 `pnpm exec wrangler secret put ASSEMBLYAI_API_KEY` 交互式配置；本地填 `.dev.vars`。不要把真实 Key 放进命令参数、wrangler.jsonc、浏览器或 Git。
+新增或更新生产 Key 时，通过 `pnpm exec wrangler secret put AI_GATEWAY_API_KEY` 和 `pnpm exec wrangler secret put ASSEMBLYAI_API_KEY` 交互式配置；本地填 `.dev.vars`。不要把真实 Key 放进命令参数、wrangler.jsonc、浏览器或 Git。
 
 完整凭据和非密钥字段见 [环境变量清单](environment.md)。配置示例已补全签名上传与模型字段；原有验证记录描述的是当时状态。
 
@@ -119,3 +119,11 @@ pnpm test:integration
 新增 `0004_note_editing.sql` 和 `NOTE_TRANSLATION` Workflow，细节见 [编辑文档](editing.md)。自动测试保持 `ALLOW_LOCAL_TRANSLATION=false`；真实翻译需在 `.dev.vars` 显式打开并重启服务，完成后关闭。
 
 发布顺序固定为：本地开发 → 类型检查/构建/适用测试及浏览器验证 → Git 提交并推送 → 远端增量迁移 → Cloudflare 部署 → 线上冒烟检查。GitHub push 当前不会自动部署。
+
+## 维护清理（本地，尚未发布）
+
+已清除未使用的导入、共享 Schema/类型、图标、旧遮罩样式和一条历史翻译文案；`pnpm typecheck` 增加未使用局部变量与参数检查。现有运行依赖均有用途，未删依赖；迁移、自动测试、可复现验收脚本、字体许可证及原作业文档保留。
+
+一次性调试脚本、旧 SQL、预览页、日志和检索缓存共 17 个文件（约 10 MiB）已按用户要求直接删除，不再保留归档。验收音频、结果、访问恢复记录、Python 素材环境与 `.wrangler/` 本地数据库保留，不影响测试复现。
+
+清理后类型检查、生产构建和 50 项本地测试全部通过；没有调用付费模型，修改文档的相对链接检查通过。

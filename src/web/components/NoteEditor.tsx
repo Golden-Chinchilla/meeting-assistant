@@ -1,5 +1,5 @@
 import { t, uiLocale } from "../i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 import {
@@ -161,6 +161,22 @@ function NoteEditor({
       savedAt: new Date().toISOString(),
     };
   });
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const field = bodyRef.current;
+    if (!field) return;
+    const fit = () => {
+      field.style.height = "auto";
+      field.style.height = `${field.scrollHeight + 2}px`;
+    };
+    fit();
+    let width = field.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (width !== field.clientWidth) { width = field.clientWidth; fit(); }
+    });
+    observer.observe(field);
+    return () => observer.disconnect();
+  }, [draft.content.text]);
   const [storageError, setStorageError] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [conflict, setConflict] = useState(false);
@@ -250,7 +266,8 @@ function NoteEditor({
         <textarea
           autoFocus
           id="note-body"
-          rows={8}
+          ref={bodyRef}
+          rows={2}
           maxLength={6000}
           required
           value={draft.content.text}

@@ -1,6 +1,6 @@
 # 技术架构与设计决策
 
-本文描述目标设计。当前已实现 React 访问码与历史页面、Hono 身份/会议 API、共享 Schema、本地 D1 迁移及 R2 绑定。音频上传、录音与回放已实现，AI 流程待开发，身份实现见 [访问码与历史](identity-history.md)。
+本文描述当前实现：React 工作台、Hono API、D1 业务数据和私有 R2 文件存储，以及 Workflows 编排的转写、双语纪要和逐条编辑翻译。身份实现见 [访问码与历史](identity-history.md)，真实模型结果与限制见 [验收记录](acceptance.md) 和 [语言验收](language-acceptance.md)。
 
 ## 选型
 
@@ -10,20 +10,20 @@
 | 前端 | React + Vite | 录音、上传和编辑为主的 SPA，构建路径简单 |
 | API | Hono + Workers | 轻量路由，直接访问 Cloudflare 绑定 |
 | 静态资源 | Workers Static Assets | API 与页面同域部署 |
-| 数据 | D1 | 用户、会议、转写、纪要版本的关系存储 |
+| 数据 | D1 | 用户、会议、任务指针、可编辑纪要与版本历史 |
 | 文件 | R2 Standard | 原始音频和大体积模型响应；私有桶 |
 | 任务 | Workflows | 持久化步骤、等待和失败重试 |
 | ASR | AssemblyAI universal-3-5-pro | 官方支持普通话、英语、中英切换；异步录音处理 |
 | 说话人 | AssemblyAI speaker_labels | 同一转写任务获取说话人和发言区间 |
 | 纪要/翻译 | OpenAI gpt-5.4-mini，经 AI SDK 适配 | 长上下文与结构化输出；统一双语生成和条目翻译 |
 
-模型能力来自厂商文档，实际效果需实测。模型名通过服务端配置管理；正式接入时验证账号可用性、限制和当时价格。
+模型名通过服务端配置管理，已完成真实调用；语音分组和部分混说识别仍有限制，不能以供应商能力声明代替验收。
 
 ## 依赖策略
 
 已安装：React、React DOM、Hono、Zod、TanStack Query、idb、aws4fetch、@noble/hashes、ai；开发工具包括 TypeScript、Vite、Cloudflare Vite 插件、Wrangler 和类型声明。
 
-后续按需引入：Tailwind CSS、shadcn/ui 及其组件依赖、lucide-react、i18next/react-i18next、@hono/zod-validator，以及 ESLint/Prettier。AssemblyAI 使用原生 fetch，D1 使用参数化 SQL。
+界面使用项目 CSS、SVG 图标和轻量中英文字典；字体通过 Fontsource 自托管。AssemblyAI 使用原生 fetch，D1 使用参数化 SQL。新增依赖以实际需要为准。
 
 ## 处理流程
 
@@ -39,23 +39,24 @@
 
 ## 纪要与同步
 
-编辑阶段计划为每条纪要增加稳定 ID、类别、中文文本、英文文本、证据片段 ID、版本号及来源。行动项的负责人、期限可为空；呈现时省略不存在的字段。模型输出使用严格 Schema，服务端做依据编号检查；事实语义仍需人工核对；Schema 本身不保证事实正确。
+每条纪要具有稳定 ID、类别、中英文内容、证据片段 ID、版本号及来源。行动项的负责人、期限可为空；呈现时省略不存在的字段。模型输出使用严格 Schema，服务端做依据编号检查；事实语义仍需人工核对；Schema 本身不保证事实正确。
 
 人工编辑先保存原文与版本，再异步更新另一语种。更新仅在源版本未变化时写入，否则丢弃过期结果。同步失败保留人工修改、标记状态并允许重试，不能重新总结整场会议覆盖人工内容。人工新增内容标记来源，不能伪装成录音证据。
 
-## 数据模型（部分已迁移）
+## 数据模型
 
 | 表 | 关键字段 |
 | --- | --- |
 | users | id、access_code_hash、created_at |
 | sessions | token_hash、user_id、expires_at |
 | meetings | id、user_id、title、audio_key、status、timestamps |
-| meeting_processing（已实现） | meeting_id、workflow_id、provider_job_id、submission_started、transcript_key、notes_key、error_code、usage_json、timestamps |
-| transcript_segments（未来编辑方案） | id、meeting_id、speaker、start_ms、end_ms、text |
-| note_items（未来编辑方案） | id、meeting_id、category、zh、en、owner、deadline、evidence_ids、source、version、sync_status |
-| note_revisions（未来编辑方案） | id、note_item_id、source_language、内容快照、version、created_at |
+| meeting_processing | meeting_id、workflow_id、provider_job_id、submission_started、transcript_key、notes_key、error_code、usage_json、timestamps |
+| note_documents | meeting_id、source_key、created_at |
+| note_items | meeting_id、id、category、content_json、evidence_json、origin、version、sync_status、active_job_id |
+| note_sync_jobs | id、meeting_id、item_id、version、source_language、source_json、status、result_json、usage_json |
+| note_revisions | id、meeting_id、item_id、event、language、content_json、version、created_at |
 
-users、sessions、meetings 已迁移，另有 auth_rate_limits、audio_uploads、audio_upload_parts；已实现 meeting_processing，转写/纪要 JSON 存 R2；条目编辑和版本表尚未实现。
+上述表已通过 0001–0005 迁移部署，另有 auth_rate_limits、audio_uploads、audio_upload_parts。转写片段及原始纪要 JSON 存 R2；可编辑纪要与历史存 D1，不另建 transcript_segments 表。
 
 状态：draft → uploading → queued → transcribing → generating → completed；失败保存失败阶段，重试复用已有音频和转写。数据库约束、索引、同步任务字段在各功能实现时确定。
 
@@ -75,7 +76,7 @@ R2 保持私有。浏览器与转写服务仅获取限定对象与期限的签�
 
 ## 模型接入层调整（2026-11-10）
 
-此前计划直接使用 OpenAI 官方 SDK，尚未实现。现计划采用 Vercel AI SDK 统一文本生成、结构化输出接口，保留业务侧 `generateNotes` / `translateNoteItem` 服务边界。SDK 运行于 Cloudflare Workers，不要求部署到 Vercel。
+使用 Vercel AI SDK 统一文本生成与结构化输出，业务层保留 `generateNotes` / `translateNote` 服务边界。SDK 运行于 Cloudflare Workers，不要求部署到 Vercel。
 
 SDK 与 Gateway 不同：SDK 是代码库；Vercel AI Gateway 是外部模型请求路由服务，可统一鉴权、路由与模型配置。接入通道已确定使用 AI Gateway，应用代码使用 AI SDK 统一调用。Gateway 不是免费模型，仍需账号、凭据和调用预算；Cloudflare 部署下使用显式服务端 Gateway API key，不依赖 Vercel 部署 OIDC 或自动读取 process.env。
 

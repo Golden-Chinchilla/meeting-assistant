@@ -3,12 +3,6 @@ import { z } from 'zod';
 export const meetingStatusSchema = z.enum([
   'draft', 'uploading', 'queued', 'transcribing', 'generating', 'completed', 'failed',
 ]);
-export const languageSchema = z.enum(['zh', 'en']);
-export const healthSchema = z.object({
-  status: z.literal('ok'),
-  service: z.literal('meeting-assistant'),
-  stage: z.literal('audio-input'),
-});
 export const accessCodeSchema = z.string().max(80)
   .transform((value) => value.replace(/[\s-]/g, '').toLowerCase())
   .pipe(z.string().regex(/^[a-f0-9]{32}$/));
@@ -35,6 +29,5 @@ export const errorSchema = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
 });
 export type MeetingStatus = z.infer<typeof meetingStatusSchema>;
-export type Language = z.infer<typeof languageSchema>;
 export type Meeting = z.infer<typeof meetingSchema>;
 export type Session = z.infer<typeof sessionSchema>;

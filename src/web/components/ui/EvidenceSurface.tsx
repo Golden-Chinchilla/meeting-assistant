@@ -22,6 +22,7 @@ export function EvidenceSurface({
   }, [wide, restoreFocusRef]);
   return wide ? (
     <aside
+      id="evidence-panel"
       className="evidence-inspector"
       aria-labelledby="evidence-title"
       onKeyDown={(event) => {
@@ -33,6 +34,7 @@ export function EvidenceSurface({
   ) : (
     <dialog
       ref={ref}
+      id="evidence-panel"
       className="evidence-inspector"
       aria-labelledby="evidence-title"
       onCancel={(event) => {

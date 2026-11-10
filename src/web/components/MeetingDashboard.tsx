@@ -628,6 +628,7 @@ function MeetingEditor({
         onChanged={updated}
         onExpired={onExpired}
         onSeek={seek}
+        audioRef={audioRef}
       />
       {meeting.status === "draft" && (
         <div className="draft-footer">

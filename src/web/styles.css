@@ -528,7 +528,7 @@ input::placeholder {
 }
 .draft-footer {
   margin: 36px 38px;
-  padding-top: 20px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
 }
 
@@ -552,7 +552,7 @@ input::placeholder {
   justify-content: space-between;
   gap: 10px;
   border-bottom: 1px solid var(--line);
-  min-height: 56px;
+  min-height: 44px;
 }
 .content-tabs {
   display: flex;
@@ -560,7 +560,7 @@ input::placeholder {
   gap: 22px;
 }
 .content-tabs button {
-  padding: 14px 8px;
+  padding: 10px 8px;
   border-radius: 0;
   border: none;
   border-bottom: 2px solid transparent;
@@ -610,7 +610,7 @@ input::placeholder {
   display: flex;
   gap: 8px;
   align-items: center;
-  margin: 19px 0 24px;
+  margin: 12px 0 16px;
   line-height: 1.7;
 }
 .summary-section h2 {
@@ -619,10 +619,10 @@ input::placeholder {
 .summary-section > p {
   margin: 0;
   font-size: 15px;
-  line-height: 1.95;
+  line-height: 1.7;
 }
 .note-section {
-  margin-top: 30px;
+  margin-top: 20px;
 }
 .note-section h2 {
   display: flex;
@@ -644,8 +644,8 @@ input::placeholder {
   list-style: none;
 }
 .note-item {
-  padding: 11px 15px 12px;
-  margin: 3px 0 6px;
+  padding: 8px 10px;
+  margin: 2px 0 4px;
   border-left: 3px solid transparent;
   border-radius: 0 5px 5px 0;
 }
@@ -665,7 +665,7 @@ input::placeholder {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 9px 16px;
+  gap: 6px 12px;
   margin-top: 7px;
   font-size: 12px;
   color: var(--muted);
@@ -764,12 +764,12 @@ input::placeholder {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 26px 22px 20px;
+  padding: 16px;
   border-bottom: 1px solid var(--line);
 }
 .evidence-heading h2 {
   margin: 0 0 8px;
-  font-size: 23px;
+  font-size: 18px;
 }
 .evidence-heading p {
   margin: 0;
@@ -780,13 +780,13 @@ input::placeholder {
   margin-right: -8px;
 }
 .evidence-body {
-  padding: 20px 22px 36px;
+  padding: 14px 16px 24px;
 }
 .source-picker {
   display: flex;
   gap: 5px;
   flex-wrap: wrap;
-  margin-bottom: 25px;
+  margin-bottom: 14px;
 }
 .source-picker button {
   min-height: 27px;
@@ -832,9 +832,9 @@ input::placeholder {
   font-variant-numeric: tabular-nums;
 }
 .source-quote {
-  margin: 0 0 22px;
-  font-size: 18px;
-  line-height: 1.85;
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.65;
   overflow-wrap: anywhere;
 }
 .source-play {
@@ -842,8 +842,8 @@ input::placeholder {
   min-height: 34px;
 }
 .source-context {
-  margin-top: 30px;
-  padding-top: 20px;
+  margin-top: 20px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
 }
 .source-context h3 {
@@ -851,7 +851,7 @@ input::placeholder {
   font-weight: 550;
 }
 .context-segment {
-  padding: 10px 0 18px;
+  padding: 6px 0 10px;
 }
 .context-time {
   padding: 0;
@@ -867,9 +867,6 @@ input::placeholder {
   margin: 3px 0 0;
   font-size: 14px;
   line-height: 1.85;
-}
-.evidence-scrim {
-  display: none;
 }
 .transcript-content {
   padding-top: 24px;
@@ -898,7 +895,7 @@ input::placeholder {
   display: grid;
   grid-template-columns: 55px minmax(0, 1fr);
   gap: 15px;
-  padding: 18px 0;
+  padding: 10px 8px;
   border-bottom: 1px solid #ebeff2;
   content-visibility: auto;
   contain-intrinsic-size: auto 110px;
@@ -1094,11 +1091,6 @@ input[type="range"]::-moz-range-thumb {
   width: fit-content;
   min-height: 22px;
 }
-.recording-details[open] {
-  padding: 10px 0;
-  margin-top: 6px;
-  margin-bottom: 12px;
-}
 .recording-details p {
   margin: 8px 0;
 }
@@ -1251,7 +1243,7 @@ input[type="range"]::-moz-range-thumb {
   gap: 20px;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 .dialog-heading h2 {
   margin: 0;
@@ -1380,7 +1372,7 @@ input[type="range"]::-moz-range-thumb {
 .save-layout .eyebrow {
   font-size: 13px;
   color: var(--muted);
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 .code-display {
   font-family: "IBM Plex Sans Variable", monospace;
@@ -1429,15 +1421,6 @@ input[type="range"]::-moz-range-thumb {
     max-height: none;
     margin: 0;
     box-shadow: -10px 0 30px #26374912;
-  }
-  .evidence-scrim {
-    position: fixed;
-    display: block;
-    z-index: 55;
-    inset: 0;
-    background: #26374944;
-    border: 0;
-    border-radius: 0;
   }
   .player-label {
     max-width: 135px;
@@ -1732,7 +1715,7 @@ input[type="range"]::-moz-range-thumb {
 }
 .summary-section > p,
 .note-text {
-  font-size: 16px;
+  font-size: 15px;
 }
 @media (max-width: 760px) {
   .summary-section > p,
@@ -1784,9 +1767,9 @@ input[type="range"]::-moz-range-thumb {
 }
 .note-edit-form textarea {
   width: 100%;
-  resize: vertical;
-  min-height: 140px;
-  max-height: 48vh;
+  resize: none;
+  min-height: 76px;
+  max-height: 40dvh;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -1919,3 +1902,33 @@ input[type="range"]::-moz-range-thumb {
   grid-column: 1/-1;
   color: var(--muted);
 }
+
+/* Compact reading and editing surfaces. */
+.note-item, .segments > li, .summary-section { transition: background-color 140ms; }
+.note-item:not(.note-selected):hover, .note-item:not(.note-selected):focus-within,
+.segments > li:hover, .segments > li:focus-within, .summary-section:hover { background: #f2f5f7; }
+.note-text, .summary-section > p, .segments p, .context-segment p { line-height: 1.7; }
+.note-controls { margin-top: 6px; gap: 4px 10px; }
+.note-edit-form label { margin-bottom: 4px; }
+.dialog:has(.note-edit-form) { width: min(600px, calc(100vw - 32px)); padding: 20px; }
+.dialog:has(.note-edit-form) > p { margin: 8px 0 14px; line-height: 1.6; }
+.note-edit-form .small { margin: 10px 0; line-height: 1.6; }
+.note-edit-form textarea { padding: 9px 10px; overflow-y: auto; }
+.note-field-pair { gap: 12px; margin-top: 10px; }
+.note-field-pair input { min-height: 36px; padding: 7px 10px; font-size: 14px; font-weight: 400; }
+.source-context { margin-top: 18px; }
+.quote-read { color: #216d7a; background: #deedf0; }
+.source-play { display: flex; margin-top: 8px; }
+.recording-details { position: relative; height: 28px; }
+.recording-details > summary { width: fit-content; line-height: 28px; }
+.recording-details-content { position: absolute; z-index: 30; top: 32px; left: 0;
+  width: min(440px, calc(100vw - 64px)); padding: 12px 16px; border: 1px solid var(--line);
+  border-radius: 6px; background: white; box-shadow: 0 8px 24px #26374912;
+  max-height: 50dvh; overflow: auto; }
+.recording-details:not([open]) > .recording-details-content { display: none; }
+.evidence-resizer { position: fixed; z-index: 25; top: 0; bottom: var(--dock-height);
+  right: calc(var(--inspector-width) - 4px); width: 8px; cursor: col-resize; touch-action: none; }
+.evidence-resizer:hover, .evidence-resizer:focus-visible { background: #517d9b55; outline-offset: -2px; }
+.resizing-evidence { cursor: col-resize; user-select: none; }
+@media (max-width: 1199px) { .evidence-resizer { display: none; } }
+@media (prefers-reduced-motion: reduce) { .note-item, .segments > li, .summary-section { transition: none; } }

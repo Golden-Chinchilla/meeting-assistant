@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -18,6 +18,7 @@ import { json, request, errorMessage, ApiError } from "../api";
 import { playbackTime } from "./AudioPlayer";
 import { Icon } from "./ui/Icon";
 import { NoteControls } from "./NoteEditor";
+import { EvidenceResizer } from "./ui/EvidenceResizer";
 import { EvidenceSurface } from "./ui/EvidenceSurface";
 const failures: Record<string, string> = {
   LOCAL_UPLOAD_FAILED: "本地测试音频发送失败，原录音已保留，可以继续处理。",
@@ -64,11 +65,13 @@ export function ProcessingPanel({
   onChanged,
   onExpired,
   onSeek,
+  audioRef,
 }: {
   meeting: Meeting;
   userId: string;
   onChanged: () => Promise<void>;
   onExpired: () => void;
+  audioRef: RefObject<HTMLAudioElement | null>;
   onSeek: (ms: number, play?: boolean) => Promise<void>;
 }) {
   const client = useQueryClient();
@@ -713,6 +716,7 @@ export function ProcessingPanel({
       ))}
       {showEvidence && selection && (
         <>
+          {wide && <EvidenceResizer />}
           <EvidenceSurface
             wide={wide}
             onClose={closeEvidence}
@@ -798,14 +802,7 @@ export function ProcessingPanel({
                       {stamp(source.start)}
                     </button>
                   </div>
-                  <SourceQuote key={source.id} text={source.text} />
-                  <button
-                    className="secondary source-play"
-                    onClick={() => void seek(source.start, true)}
-                  >
-                    <Icon name="play" size={15} />
-                    {t("播放此段")}
-                  </button>
+                  <SegmentPlayback key={source.id} source={source} audioRef={audioRef} onSeek={seek} />
                   {context.length > 0 && (
                     <section className="source-context">
                       <h3>{t("相关上下文")}</h3>
@@ -863,7 +860,69 @@ function speakerColor(speaker: string) {
   ];
 }
 
-function SourceQuote({ text }: { text: string }) {
+function SegmentPlayback({ source, audioRef, onSeek }: {
+  source: Transcript["segments"][number];
+  audioRef: RefObject<HTMLAudioElement | null>;
+  onSeek: (ms: number, play?: boolean) => Promise<void>;
+}) {
+  const [position, setPosition] = useState({ time: 0, playing: false });
+  const ownPlayback = useRef(false);
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    let frame = 0, last = 0;
+    const update = () => {
+      const time = audio.currentTime * 1000;
+      if (ownPlayback.current && time >= source.end) {
+        ownPlayback.current = false;
+        audio.pause();
+      }
+      setPosition({ time, playing: !audio.paused && !audio.ended });
+    };
+    const tick = (now: number) => {
+      if (now - last >= 50) { update(); last = now; }
+      if (!audio.paused) frame = requestAnimationFrame(tick);
+    };
+    const play = () => { cancelAnimationFrame(frame); update(); frame = requestAnimationFrame(tick); };
+    const pause = () => { cancelAnimationFrame(frame); update(); };
+    const seek = () => {
+      const time = audio.currentTime * 1000;
+      if (time < source.start || time >= source.end) ownPlayback.current = false;
+      update();
+    };
+    audio.addEventListener("play", play);
+    audio.addEventListener("pause", pause);
+    audio.addEventListener("timeupdate", update);
+    audio.addEventListener("seeking", seek);
+    audio.addEventListener("seeked", seek);
+    update();
+    if (!audio.paused) play();
+    return () => {
+      cancelAnimationFrame(frame);
+      audio.removeEventListener("play", play); audio.removeEventListener("pause", pause);
+      audio.removeEventListener("timeupdate", update); audio.removeEventListener("seeking", seek); audio.removeEventListener("seeked", seek);
+    };
+  }, [audioRef, source.start, source.end]);
+  const inside = position.time >= source.start && position.time < source.end;
+  const playing = position.playing && inside;
+  const progress = Math.max(0, Math.min(1, (position.time - source.start) / Math.max(1, source.end - source.start)));
+  return <>
+    <SourceQuote text={source.text} progress={progress} />
+    <button className="secondary source-play" aria-pressed={playing}
+      onClick={() => {
+        const audio = audioRef.current;
+        if (!audio) return;
+        if (!audio.paused && inside) { audio.pause(); return; }
+        ownPlayback.current = true;
+        void onSeek(inside ? audio.currentTime * 1000 : source.start, true);
+      }}>
+      <Icon name={playing ? "pause" : "play"} size={15} />
+      {playing ? t("暂停此段") : t("播放此段")}
+    </button>
+  </>;
+}
+
+function SourceQuote({ text, progress }: { text: string; progress: number }) {
   const [expanded, setExpanded] = useState(false);
   const [canExpand, setCanExpand] = useState(false);
   const quoteRef = useRef<HTMLQuoteElement>(null);
@@ -881,9 +940,11 @@ function SourceQuote({ text }: { text: string }) {
     <>
       <blockquote
         ref={quoteRef}
+        title={t("文字进度按发言时长估算，非逐词对齐")}
         className={`source-quote ${!expanded ? "source-quote-collapsed" : ""}`}
       >
-        {text}
+        <span className="quote-read">{Array.from(text).slice(0, Math.floor(Array.from(text).length * progress)).join("")}</span>
+        <span>{Array.from(text).slice(Math.floor(Array.from(text).length * progress)).join("")}</span>
       </blockquote>
       {(canExpand || expanded) && (
         <button

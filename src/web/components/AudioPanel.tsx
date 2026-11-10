@@ -2,7 +2,7 @@ import { t } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Meeting } from "../../shared/schemas";
-import { api, ApiError, errorMessage } from "../api";
+import { ApiError, errorMessage } from "../api";
 import {
   audioApi,
   fileSource,
@@ -179,11 +179,17 @@ export function AudioPanel({
     >
       {!meeting.audio && <h2 id="audio-title">{t("添加会议录音")}</h2>}
       {meeting.audio ? (
-        <details className="recording-details">
+        <details className="recording-details" onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector("summary")?.focus();
+          }
+        }}>
           <summary>
             {t("录音文件信息")}
             {meeting.status === "queued" ? t("与管理") : ""}
           </summary>
+          <div className="recording-details-content">
           <p className="audio-filename">{meeting.audio.name}</p>
           <p className="small muted">
             {size(meeting.audio.size)}
@@ -233,6 +239,7 @@ export function AudioPanel({
                 {t("移除录音")}
               </button>
             ))}
+          </div>
         </details>
       ) : (
         <>
