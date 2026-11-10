@@ -65,7 +65,7 @@ pnpm preview
 - 应用：[meeting-assistant.gaojieli2020.workers.dev](https://meeting-assistant.gaojieli2020.workers.dev)
 - 私有仓库：[Golden-Chinchilla/meeting-assistant](https://github.com/Golden-Chinchilla/meeting-assistant)（从原作业模板创建）
 - Workers：`meeting-assistant`；D1：`meeting-assistant`；R2 私有桶：`meeting-assistant-recordings`。
-- D1 已应用 0001–0005 迁移，包含可选说话人数提示；R2 支持私有录音及签名分片上传。R2 签名凭据已配置为生产 Secrets；AI Secrets 已配置。
+- D1 已应用 0001–0006 迁移，包含可选说话人数提示；R2 支持私有录音及签名分片上传。R2 签名凭据已配置为生产 Secrets；AI Secrets 已配置。
 - 本地 `.dev.vars` 不提交；生产凭据使用 Workers Secrets。GitHub push 暂不触发自动部署，当前通过 `pnpm deploy` 发布。
 
 本地 D1 仍使用单独的模拟库；线上数据库 ID 已写入 `wrangler.jsonc`。配置与部署方法见 [开发说明](docs/development.md)。
@@ -85,7 +85,7 @@ pnpm preview
 5. 上传或录制音频，保存后点击“转写并生成纪要”；转写可用后即可读取，纪要完成后通过标签切换两份结果并核对原话依据。
 6. 编辑任一语言的纪要，保存后自动同步另一语言，并可查看修改历史。
 
-本地待发布：点击说话人标签可设置本场会议统一显示的姓名，清空可恢复编号；名称跨会话保存，原转写内容与编号保留。点击任一转写段落即可定位播放；纪要/转写长列表向下滚动后提供平滑回到顶部按钮。新增迁移 `0006_speaker_names.sql` 仅已应用本地，发布时需先执行远端迁移。
+已发布：点击说话人标签可设置本场会议统一显示的姓名，清空可恢复编号；名称跨会话保存，原转写内容与编号保留。点击任一转写段落即可定位播放；纪要/转写长列表向下滚动后提供平滑回到顶部按钮。迁移 `0006_speaker_names.sql` 已应用本地与线上。
 
 侧栏使用紧凑单行与状态图标；桌面支持有边界的拖动调宽、记忆、键盘调节和双击重置。细节和发布记录见 [界面说明](docs/interface.md)。
 
