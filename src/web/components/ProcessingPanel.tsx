@@ -18,6 +18,9 @@ import { json, request, errorMessage, ApiError } from "../api";
 import { playbackTime } from "./AudioPlayer";
 import { Icon } from "./ui/Icon";
 import { NoteControls } from "./NoteEditor";
+import { speakerNamesSchema } from "../../shared/speakers";
+import { SpeakerNameEditor } from "./SpeakerNameEditor";
+import { BackToTop } from "./ui/BackToTop";
 import { EvidenceResizer } from "./ui/EvidenceResizer";
 import { EvidenceSurface } from "./ui/EvidenceSurface";
 const failures: Record<string, string> = {
@@ -144,6 +147,23 @@ export function ProcessingPanel({
     enabled: state.data?.hasTranscript === true,
     retry: false,
   });
+  const speakerKey = ["speaker-names", userId, meeting.id];
+  const speakerNames = useQuery({
+    queryKey: speakerKey,
+    enabled: state.data?.hasTranscript === true,
+    queryFn: ({ signal }) => json(`/meetings/${meeting.id}/speakers`, speakerNamesSchema, { signal }),
+    retry: false,
+  });
+  const [renamingSpeaker, setRenamingSpeaker] = useState<string | null>(null);
+  const names = new Map((speakerNames.data?.speakers ?? []).map(item => [item.speaker, item]));
+  const speakerLabel = (speaker: string) => names.get(speaker)?.name || `${t("说话人")} ${speaker}`;
+  const ownerLabel = (owner: string | null | undefined) => {
+    if (!owner) return owner;
+    for (const item of names.values()) {
+      if (item.name && [item.speaker, `Speaker ${item.speaker}`, `说话人 ${item.speaker}`, `说话人${item.speaker}`].includes(owner)) return item.name;
+    }
+    return owner;
+  };
   const notes = state.data?.notes;
   const hasTranscript = state.data?.hasTranscript === true;
   const hasResults = Boolean(notes || hasTranscript);
@@ -200,7 +220,7 @@ export function ProcessingPanel({
   });
   const evidenceError = evidenceQueries.find((q) => q.error)?.error;
   const firstError =
-    state.error || start.error || transcript.error || evidenceError;
+    state.error || start.error || transcript.error || evidenceError || speakerNames.error;
   useEffect(() => {
     if (firstError instanceof ApiError && firstError.status === 401)
       onExpired();
@@ -255,7 +275,7 @@ export function ProcessingPanel({
                 const current = editable.get(`${category}-${index}`)?.content[
                   language
                 ];
-                const owner = current ? current.owner : item.owner?.[language];
+                const owner = ownerLabel(current ? current.owner : item.owner?.[language]);
                 const deadline = current
                   ? current.deadline
                   : item.deadline?.[language];
@@ -564,9 +584,7 @@ export function ProcessingPanel({
                                   : item.owner?.[language]) && (
                                   <span className="note-owner">
                                     {t("负责人")}{" "}
-                                    {current
-                                      ? current.owner
-                                      : item.owner?.[language]}
+                                    {ownerLabel(current ? current.owner : item.owner?.[language])}
                                   </span>
                                 )}
                                 {(current
@@ -630,7 +648,7 @@ export function ProcessingPanel({
               )}
             </div>
             <p className="generation-disclosure">
-              {t("自动标记可能错分；编号不代表真实姓名。点击时间可定位录音。")}
+              {t("自动标记可能错分。点击说话人可改名，点击段落可播放录音。")}
             </p>
             {!state.data?.hasTranscript && (
               <p className="muted">
@@ -651,32 +669,24 @@ export function ProcessingPanel({
                 </button>
               </p>
             )}
+            {speakerNames.error && <p role="alert" className="error">{errorMessage(speakerNames.error)}
+              <button className="text-button" onClick={() => void speakerNames.refetch()}>{t("重试")}</button></p>}
             <ol className="segments">
               {segments.map((segment) => (
                 <li key={segment.id}>
-                  <button
-                    className="transcript-time"
-                    onClick={() => void seek(segment.start)}
-                    aria-label={t("定位发言 {v0}", { v0: segment.id + 1 })}
-                  >
-                    {stamp(segment.start)}
-                  </button>
-                  <div>
-                    <div className="speaker-name">
-                      <span
-                        className="speaker-dot"
-                        style={
-                          {
-                            "--speaker-color": speakerColor(segment.speaker),
-                          } as import("react").CSSProperties
-                        }
-                      />
-                      {t("说话人")}
-                      {segment.speaker}
-                      <span className="segment-number">#{segment.id + 1}</span>
-                    </div>
-                    <p>{segment.text}</p>
+                  <div className="speaker-name">
+                    <span className="speaker-dot" style={{ "--speaker-color": speakerColor(segment.speaker) } as import("react").CSSProperties} />
+                    <button className="speaker-rename" disabled={!names.has(segment.speaker)}
+                      title={t("修改说话人名称")} onClick={() => setRenamingSpeaker(segment.speaker)}>
+                      {speakerLabel(segment.speaker)} <Icon name="edit" size={12} />
+                    </button>
+                    <span className="segment-number">#{segment.id + 1}</span>
                   </div>
+                  <button className="transcript-segment" onClick={() => void seek(segment.start, true)}
+                    aria-label={t("播放发言 {v0}", { v0: segment.id + 1 })} aria-describedby={`utterance-${segment.id}`}>
+                    <span className="transcript-time"><Icon name="play" size={12} />{stamp(segment.start)}</span>
+                    <span className="segment-text" id={`utterance-${segment.id}`}>{segment.text}</span>
+                  </button>
                 </li>
               ))}
             </ol>
@@ -792,8 +802,10 @@ export function ProcessingPanel({
                           } as import("react").CSSProperties
                         }
                       />
-                      {t("说话人")}
-                      {source.speaker}
+                      <button className="speaker-rename" disabled={!names.has(source.speaker)}
+                        title={t("修改说话人名称")} onClick={() => setRenamingSpeaker(source.speaker)}>
+                        {speakerLabel(source.speaker)} <Icon name="edit" size={12} />
+                      </button>
                     </strong>
                     <button
                       className="time-chip"
@@ -814,8 +826,7 @@ export function ProcessingPanel({
                           >
                             {stamp(segment.start)}
                             <span>
-                              {t("说话人")}
-                              {segment.speaker}
+                              {speakerLabel(segment.speaker)}
                             </span>
                           </button>
                           <p>{segment.text}</p>
@@ -841,6 +852,11 @@ export function ProcessingPanel({
           </EvidenceSurface>
         </>
       )}
+      <BackToTop />
+      {renamingSpeaker && names.has(renamingSpeaker) && <SpeakerNameEditor
+        meetingId={meeting.id} item={names.get(renamingSpeaker)!}
+        onClose={() => setRenamingSpeaker(null)} onExpired={onExpired}
+        onSaved={() => client.invalidateQueries({ queryKey: speakerKey })} />}
     </section>
   );
 }

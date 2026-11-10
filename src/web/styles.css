@@ -1932,3 +1932,20 @@ input[type="range"]::-moz-range-thumb {
 .resizing-evidence { cursor: col-resize; user-select: none; }
 @media (max-width: 1199px) { .evidence-resizer { display: none; } }
 @media (prefers-reduced-motion: reduce) { .note-item, .segments > li, .summary-section { transition: none; } }
+
+/* Speaker labels remain separate from the utterance playback action. */
+.segments > li { display: block; padding: 10px 0; }
+.segments > li > .speaker-name { margin-left: 70px; }
+.speaker-rename { min-height: 26px; padding: 2px 4px; font-size: 13px; font-weight: 550; }
+.speaker-rename:hover { background: #e5edf1; }
+.transcript-segment { display: grid; grid-template-columns: 55px minmax(0, 1fr); gap: 15px;
+  width: 100%; padding: 4px 0; text-align: left; align-items: start; border-radius: 4px; }
+.transcript-segment:hover, .transcript-segment:focus-visible { background: #eaf0f3; }
+.segment-text { font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.back-to-top { position: fixed; right: 20px; bottom: calc(var(--dock-height) + 16px); z-index: 20;
+  min-height: 36px; padding: 7px 10px; background: white; border: 1px solid var(--line);
+  box-shadow: 0 3px 12px #26374912; font-size: 12px; }
+.back-to-top:hover { background: #eaf0f3; }
+@media (min-width: 1200px) {
+  .with-evidence .back-to-top { right: calc(var(--inspector-width) + 16px); }
+}

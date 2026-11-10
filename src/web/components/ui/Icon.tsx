@@ -6,6 +6,7 @@ const paths = {
   edit: "m16 3 5 5-12 12-6 1 1-6ZM14 5l5 5",
   play: "m8 5 11 7-11 7Z",
   pause: "M8 5v14M16 5v14",
+  up: "m6 15 6-6 6 6",
   down: "m6 9 6 6 6-6",
   check: "m5 12 4 4L19 6",
   checkCircle: "m8 12 3 3 5-6M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",

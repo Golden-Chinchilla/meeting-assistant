@@ -5,6 +5,7 @@ import { meetingInputSchema, type MeetingStatus } from '../../shared/schemas';
 import type { AppEnv } from '../env';
 import { requireSession } from '../services/auth';
 import { audioRoutes } from './audio';
+import { speakerRoutes } from "./speakers";
 import { noteRoutes } from './notes';
 import { processingRoutes } from './processing';
 
@@ -84,3 +85,5 @@ meetingRoutes.route('/', audioRoutes);
 meetingRoutes.route('/', processingRoutes);
 
 meetingRoutes.route('/', noteRoutes);
+
+meetingRoutes.route('/', speakerRoutes);

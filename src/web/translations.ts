@@ -1,5 +1,12 @@
 // Source-language keys keep UI copy readable; meeting content is never passed through this catalogue.
 export const english: Record<string, string> = {
+  修改说话人名称: "Rename speaker",
+  "本场会议内所有对应标签将统一更新。清空名称可恢复原编号。": "Updates all matching labels in this meeting. Clear the name to restore the original speaker ID.",
+  "请关闭后重新打开，核对最新名称。": "Close and reopen to review the latest name.",
+  "说话人名称已有更新，请刷新后重试。": "The speaker name has changed. Refresh and try again.",
+  回到顶部: "Back to top",
+  顶部: "Top",
+  "播放发言 {v0}": "Play utterance {v0}",
   调整原话面板宽度: "Resize source panel",
   暂停此段: "Pause this segment",
   "文字进度按发言时长估算，非逐词对齐": "Text progress is estimated from segment duration, not word-aligned",
@@ -309,8 +316,8 @@ export const english: Record<string, string> = {
     "Bilingual notes will appear when processing is complete.",
   按说话人转写: "Transcript by speaker",
   段发言: "utterances",
-  "自动标记可能错分；编号不代表真实姓名。点击时间可定位录音。":
-    "Automatic labels can be inaccurate and do not identify real people. Click a timestamp to seek the recording.",
+  "自动标记可能错分。点击说话人可改名，点击段落可播放录音。":
+    "Automatic labels may be inaccurate. Click a speaker to rename them, or a paragraph to play the recording.",
   "转写完成后，所有发言会按时间顺序显示在这里。":
     "Utterances will appear here in chronological order after transcription.",
   "正在读取发言…": "Loading utterances…",

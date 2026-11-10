@@ -55,6 +55,7 @@
 | note_items | meeting_id、id、category、content_json、evidence_json、origin、version、sync_status、active_job_id |
 | note_sync_jobs | id、meeting_id、item_id、version、source_language、source_json、status、result_json、usage_json |
 | note_revisions | id、meeting_id、item_id、event、language、content_json、version、created_at |
+| meeting_speakers（本地待发布） | meeting_id、speaker、name、version、updated_at |
 
 上述表已通过 0001–0005 迁移部署，另有 auth_rate_limits、audio_uploads、audio_upload_parts。转写片段及原始纪要 JSON 存 R2；可编辑纪要与历史存 D1，不另建 transcript_segments 表。
 
