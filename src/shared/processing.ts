@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { editableNoteSchema } from './notes';
 export const bilingualSchema = z.object({ zh: z.string().min(1), en: z.string().min(1) });
 const itemSchema = z.object({
   text: bilingualSchema,
@@ -19,6 +20,7 @@ export const processingSchema = z.object({
   status: z.enum(['draft','uploading','queued','transcribing','generating','completed','failed']),
   errorCode: z.string().nullable(),
   startedAt: z.string().nullable(), completedAt: z.string().nullable(),
+  editableNotes: z.array(editableNoteSchema).default([]),
   hasTranscript: z.boolean(), notes: notesSchema.nullable(),
 });
 export const transcriptPageSchema = z.object({ segments: z.array(segmentSchema), total: z.number(), next: z.number().nullable(), durationSeconds: z.number(), language: z.string(), model: z.string() });

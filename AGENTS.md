@@ -3,7 +3,7 @@
 ## 阅读顺序与当前阶段
 
 开始工作前阅读 `README.md`，然后按任务查阅 `docs/requirements.md`、`docs/architecture.md`、`docs/development.md` 和 `docs/roadmap.md`。
-当前已实现并部署访问码、会话、会议历史、文件上传、录音暂存和私有回放，另已接入 Workflows、AssemblyAI 和 AI SDK/Gateway 生成双语纪要，见 `docs/identity-history.md`、`docs/audio.md` 与 `docs/processing.md`；不得把计划、占位或模拟结果描述成已完成的业务功能。
+当前已实现并部署访问码、会话、会议历史、文件上传、录音暂存和私有回放，另已接入 Workflows、AssemblyAI 和 AI SDK/Gateway 生成双语纪要，另已实现逐条编辑同步、编辑历史和界面语言切换，见 `docs/editing.md`、`docs/identity-history.md`、`docs/audio.md` 与 `docs/processing.md`；不得把计划、占位或模拟结果描述成已完成的业务功能。
 
 ## 技术与目录边界
 

@@ -1,3 +1,5 @@
+import { LanguageSwitch } from "./ui/LanguageSwitch";
+import { t, uiLocale } from "../i18n";
 import {
   useCallback,
   useEffect,
@@ -28,7 +30,7 @@ const statuses: Record<MeetingStatus, string> = {
   failed: "处理失败",
 };
 const date = (value: string) =>
-  new Intl.DateTimeFormat("zh-CN", {
+  new Intl.DateTimeFormat(uiLocale(), {
     month: "long",
     day: "numeric",
     hour: "2-digit",
@@ -38,7 +40,7 @@ export function StatusLabel({ status }: { status: MeetingStatus }) {
   return (
     <span className={`status-label status-${status}`}>
       <span aria-hidden="true" />
-      {statuses[status]}
+      {t(statuses[status])}
     </span>
   );
 }
@@ -47,9 +49,9 @@ function groupDate(value: string) {
   const today = new Date();
   day.setHours(0, 0, 0, 0);
   today.setHours(0, 0, 0, 0);
-  if (day.getTime() === today.getTime()) return "今天";
+  if (day.getTime() === today.getTime()) return t("今天");
   today.setDate(today.getDate() - 1);
-  return day.getTime() === today.getTime() ? "昨天" : "更早";
+  return day.getTime() === today.getTime() ? t("昨天") : t("更早");
 }
 export function MeetingDashboard({
   userId,
@@ -117,7 +119,7 @@ export function MeetingDashboard({
       setSelectedId(meeting.id);
       setDialog(null);
       setSidebarOpen(false);
-      setNotice("会议已创建。");
+      setNotice(t("会议已创建。"));
       await client.invalidateQueries({ queryKey });
     },
     onError: failure,
@@ -134,7 +136,7 @@ export function MeetingDashboard({
   }
   const meetings = history.data?.pages.flatMap((page) => page.meetings) ?? [];
   const activeId = selectedId ?? meetings[0]?.id;
-  const groups = ["今天", "昨天", "更早"]
+  const groups = [t("今天"), t("昨天"), t("更早")]
     .map((label) => ({
       label,
       meetings: meetings.filter((m) => groupDate(m.createdAt) === label),
@@ -152,13 +154,13 @@ export function MeetingDashboard({
       {sidebarOpen && (
         <button
           className="sidebar-scrim"
-          aria-label="关闭会议列表"
+          aria-label={t("关闭会议列表")}
           onClick={() => setSidebarOpen(false)}
         />
       )}
       <aside
         className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}
-        aria-label="会议导航"
+        aria-label={t("会议导航")}
         id="meeting-sidebar"
         role={sidebarOpen ? "dialog" : undefined}
         aria-modal={sidebarOpen || undefined}
@@ -179,13 +181,14 @@ export function MeetingDashboard({
           }
         }}
       >
+        <LanguageSwitch />
         <div className="sidebar-brand">
           <Icon name="wave" size={27} />
           <span>Meeting Assistant</span>
           <button
             className="icon-button mobile-only"
             ref={sidebarCloseRef}
-            aria-label="收起会议列表"
+            aria-label={t("收起会议列表")}
             onClick={() => setSidebarOpen(false)}
           >
             <Icon name="close" />
@@ -199,23 +202,23 @@ export function MeetingDashboard({
           }}
         >
           <Icon name="plus" />
-          新建会议
+          {t("新建会议")}
         </button>
         <div className="sidebar-section-title">
-          <h2>会议记录</h2>
+          <h2>{t("会议记录")}</h2>
           <button
             className="icon-button"
-            aria-label="刷新会议历史"
+            aria-label={t("刷新会议历史")}
             disabled={history.isFetching}
             onClick={() => void history.refetch()}
           >
             <Icon name="refresh" size={15} />
           </button>
         </div>
-        <nav className="history-scroll" aria-label="我的会议">
+        <nav className="history-scroll" aria-label={t("我的会议")}>
           {history.isPending && (
             <p className="sidebar-hint" role="status">
-              正在读取会议…
+              {t("正在读取会议…")}
             </p>
           )}
           {history.error && (
@@ -225,13 +228,13 @@ export function MeetingDashboard({
                 className="text-button"
                 onClick={() => void history.refetch()}
               >
-                重试
+                {t("重试")}
               </button>
             </p>
           )}
           {!history.isPending && !history.error && !meetings.length && (
             <p className="sidebar-hint">
-              还没有会议。新建一场会议，上传或录制音频。
+              {t("还没有会议。新建一场会议，上传或录制音频。")}
             </p>
           )}
           {groups.map((group) => (
@@ -259,7 +262,7 @@ export function MeetingDashboard({
                         ) : (
                           <span>
                             {new Date(meeting.createdAt).toLocaleTimeString(
-                              "zh-CN",
+                              uiLocale(),
                               { hour: "2-digit", minute: "2-digit" },
                             )}
                           </span>
@@ -278,14 +281,14 @@ export function MeetingDashboard({
               disabled={history.isFetchingNextPage}
               onClick={() => void history.fetchNextPage()}
             >
-              {history.isFetchingNextPage ? "加载中…" : "加载更早的会议"}
+              {history.isFetchingNextPage ? t("加载中…") : t("加载更早的会议")}
             </button>
           )}
         </nav>
         <div className="sidebar-footer">
           <button className="quiet" onClick={() => setDialog("access")}>
             <Icon name="key" />
-            访问码说明
+            {t("访问码说明")}
           </button>
           <button
             className="quiet"
@@ -293,7 +296,7 @@ export function MeetingDashboard({
             onClick={() => leave.mutate()}
           >
             <Icon name="exit" />
-            {leave.isPending ? "正在退出…" : "退出空间"}
+            {leave.isPending ? t("正在退出…") : t("退出空间")}
           </button>
         </div>
       </aside>
@@ -302,7 +305,7 @@ export function MeetingDashboard({
           <button
             className="icon-button"
             ref={menuRef}
-            aria-label="打开会议列表"
+            aria-label={t("打开会议列表")}
             aria-expanded={sidebarOpen}
             aria-controls="meeting-sidebar"
             onClick={() => setSidebarOpen(true)}
@@ -312,7 +315,7 @@ export function MeetingDashboard({
           <span>Meeting Assistant</span>
           <button
             className="icon-button"
-            aria-label="新建会议"
+            aria-label={t("新建会议")}
             onClick={() => setDialog("create")}
           >
             <Icon name="plus" />
@@ -320,7 +323,7 @@ export function MeetingDashboard({
         </div>
         {actionError && dialog !== "create" && (
           <p className="workspace-error error" role="alert">
-            {actionError}
+            {t(actionError)}
           </p>
         )}
         {activeId ? (
@@ -335,15 +338,15 @@ export function MeetingDashboard({
         ) : (
           <div className="workspace-empty">
             <Icon name="file" size={40} />
-            <h1>从一场讨论开始</h1>
+            <h1>{t("从一场讨论开始")}</h1>
             <p>
-              上传会议录音，或直接录下你的下一场讨论。
+              {t("上传会议录音，或直接录下你的下一场讨论。")}
               <br />
-              转写和双语纪要会保存在这里。
+              {t("转写和双语纪要会保存在这里。")}
             </p>
             <button className="primary" onClick={() => setDialog("create")}>
               <Icon name="plus" />
-              新建会议
+              {t("新建会议")}
             </button>
           </div>
         )}
@@ -352,32 +355,32 @@ export function MeetingDashboard({
         {notice && (
           <>
             <Icon name="check" />
-            {notice}
+            {t(notice)}
           </>
         )}
       </div>
       {dialog === "create" && (
         <Dialog
-          title="新建会议"
+          title={t("新建会议")}
           busy={create.isPending}
           onClose={() => setDialog(null)}
         >
-          <p className="muted">为这次讨论起个名字，之后可以随时修改。</p>
+          <p className="muted">{t("为这次讨论起个名字，之后可以随时修改。")}</p>
           <form onSubmit={submit}>
-            <label htmlFor="meeting-title">会议名称</label>
+            <label htmlFor="meeting-title">{t("会议名称")}</label>
             <input
               id="meeting-title"
               autoFocus
               required
               maxLength={120}
-              placeholder="例如：产品方案讨论"
+              placeholder={t("例如：产品方案讨论")}
               value={title}
               disabled={create.isPending}
               onChange={(e) => setTitle(e.target.value)}
             />
             {actionError && (
               <p className="error" role="alert">
-                {actionError}
+                {t(actionError)}
               </p>
             )}
             <div className="dialog-actions">
@@ -387,26 +390,28 @@ export function MeetingDashboard({
                 disabled={create.isPending}
                 onClick={() => setDialog(null)}
               >
-                取消
+                {t("取消")}
               </button>
               <button
                 className="primary"
                 disabled={create.isPending || !title.trim()}
               >
-                {create.isPending ? "创建中…" : "创建会议"}
+                {create.isPending ? t("创建中…") : t("创建会议")}
               </button>
             </div>
           </form>
         </Dialog>
       )}
       {dialog === "access" && (
-        <Dialog title="你的访问码" onClose={() => setDialog(null)}>
-          <p>在另一台设备输入相同的访问码，即可找回会议记录和录音。</p>
+        <Dialog title={t("你的访问码")} onClose={() => setDialog(null)}>
+          <p>{t("在另一台设备输入相同的访问码，即可找回会议记录和录音。")}</p>
           <p className="muted">
-            访问码只在空间创建时展示一次。请使用你之前保存的访问码；此处无法重新查看或找回。
+            {t(
+              "访问码只在空间创建时展示一次。请使用你之前保存的访问码；此处无法重新查看或找回。",
+            )}
           </p>
           <button className="primary full" onClick={() => setDialog(null)}>
-            知道了
+            {t("知道了")}
           </button>
         </Dialog>
       )}
@@ -451,7 +456,7 @@ function MeetingDetail({
   if (detail.isPending)
     return (
       <p className="workspace-loading" role="status">
-        正在读取会议…
+        {t("正在读取会议…")}
       </p>
     );
   if (detail.error || !detail.data)
@@ -461,7 +466,7 @@ function MeetingDetail({
           {errorMessage(detail.error)}
         </p>
         <button className="secondary" onClick={() => void detail.refetch()}>
-          重试
+          {t("重试")}
         </button>
       </div>
     );
@@ -512,14 +517,14 @@ function MeetingEditor({
     onSuccess: async ({ meeting: updated }) => {
       onUpdated(updated);
       setRenameOpen(false);
-      await onChanged("会议名称已更新。");
+      await onChanged(t("会议名称已更新。"));
     },
   });
   const remove = useMutation({
     mutationFn: () => api.remove(meeting.id),
     onError: failure,
     onSuccess: async () => {
-      await onChanged("会议草稿已删除。");
+      await onChanged(t("会议草稿已删除。"));
       onDeleted();
     },
   });
@@ -527,19 +532,20 @@ function MeetingEditor({
   const updated = useCallback(async () => {
     const result = await api.detail(meeting.id);
     onUpdated(result.meeting);
-    await onChanged("会议状态已更新。");
+    await onChanged(t("会议状态已更新。"));
   }, [meeting.id, onUpdated, onChanged]);
   return (
     <article className={`meeting-document ${meeting.audio ? "has-audio" : ""}`}>
       <header className="document-header">
         <p className="breadcrumb">
-          会议记录 <span>/</span> {meeting.title}
+          {t("会议记录")}
+          <span>/</span> {meeting.title}
         </p>
         <div className="document-title-row">
           <h1>{meeting.title}</h1>
           <button
             className="icon-button rename-button"
-            aria-label="修改会议名称"
+            aria-label={t("修改会议名称")}
             disabled={busy}
             onClick={() => {
               setTitle(meeting.title);
@@ -588,7 +594,7 @@ function MeetingEditor({
               setConfirmDelete(true);
             }}
           >
-            删除会议草稿
+            {t("删除会议草稿")}
           </button>
         </div>
       )}
@@ -597,7 +603,7 @@ function MeetingEditor({
       )}
       {renameOpen && (
         <Dialog
-          title="修改会议名称"
+          title={t("修改会议名称")}
           busy={rename.isPending}
           onClose={() => setRenameOpen(false)}
         >
@@ -607,7 +613,7 @@ function MeetingEditor({
               rename.mutate();
             }}
           >
-            <label htmlFor="rename-title">会议名称</label>
+            <label htmlFor="rename-title">{t("会议名称")}</label>
             <input
               id="rename-title"
               autoFocus
@@ -629,13 +635,13 @@ function MeetingEditor({
                 disabled={rename.isPending}
                 onClick={() => setRenameOpen(false)}
               >
-                取消
+                {t("取消")}
               </button>
               <button
                 className="primary"
                 disabled={rename.isPending || !title.trim()}
               >
-                {rename.isPending ? "保存中…" : "保存名称"}
+                {rename.isPending ? t("保存中…") : t("保存名称")}
               </button>
             </div>
           </form>
@@ -643,11 +649,15 @@ function MeetingEditor({
       )}
       {confirmDelete && (
         <Dialog
-          title="删除会议草稿"
+          title={t("删除会议草稿")}
           busy={remove.isPending}
           onClose={() => setConfirmDelete(false)}
         >
-          <p>确定删除“{meeting.title}”？删除后无法恢复。</p>
+          <p>
+            {t("确定删除“")}
+            {meeting.title}
+            {t("”？删除后无法恢复。")}
+          </p>
           {Boolean(remove.error) && (
             <p className="error" role="alert">
               {errorMessage(remove.error)}
@@ -659,14 +669,14 @@ function MeetingEditor({
               disabled={remove.isPending}
               onClick={() => setConfirmDelete(false)}
             >
-              取消
+              {t("取消")}
             </button>
             <button
               className="danger"
               disabled={remove.isPending}
               onClick={() => remove.mutate()}
             >
-              {remove.isPending ? "删除中…" : "确认删除"}
+              {remove.isPending ? t("删除中…") : t("确认删除")}
             </button>
           </div>
         </Dialog>

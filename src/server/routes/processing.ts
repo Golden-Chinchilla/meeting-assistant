@@ -4,6 +4,7 @@ import type { AppEnv } from '../env';
 import { ownedMeeting } from './meetings';
 import type { ProcessingRow } from '../workflows/processing';
 import { notesSchema, transcriptSchema } from '../../shared/processing';
+import { ensureNotes, listNotes, overlayNotes } from '../services/note-store';
 export const processingRoutes = new Hono<AppEnv>();
 processingRoutes.post('/:id/process', async c => {
   const meeting = await ownedMeeting(c);
@@ -37,7 +38,10 @@ processingRoutes.get('/:id/processing', async c => {
   const meeting = await ownedMeeting(c);
   const row = await c.env.DB.prepare('SELECT * FROM meeting_processing WHERE meeting_id = ?').bind(meeting.id).first<ProcessingRow>();
   const object = row?.notes_key && meeting.status === 'completed' ? await c.env.RECORDINGS.get(row.notes_key) : null;
-  return c.json({ status: meeting.status, errorCode: row?.error_code ?? null, startedAt: row?.started_at ?? null, completedAt: row?.completed_at ?? null, hasTranscript: Boolean(row?.transcript_key), notes: object ? notesSchema.parse(await object.json()) : null });
+  const notes = object ? notesSchema.parse(await object.json()) : null;
+  if (notes && row?.notes_key) await ensureNotes(c.env, meeting.id, row.notes_key, notes);
+  const editableNotes = notes ? await listNotes(c.env.DB, meeting.id) : [];
+  return c.json({ editableNotes, status: meeting.status, errorCode: row?.error_code ?? null, startedAt: row?.started_at ?? null, completedAt: row?.completed_at ?? null, hasTranscript: Boolean(row?.transcript_key), notes: notes ? overlayNotes(notes, editableNotes) : null });
 });
 processingRoutes.get('/:id/transcript', async c => {
   const meeting = await ownedMeeting(c);

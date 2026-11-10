@@ -25,7 +25,7 @@
     "preview_database_id": "00000000-0000-0000-0000-000000000000",
     "migrations_dir": "migrations"
   }],
-  "workflows": [{ "name": "meeting-processing", "binding": "MEETING_PROCESSING", "class_name": "MeetingProcessingWorkflow" }],
+  "workflows": [{ "name": "meeting-processing", "binding": "MEETING_PROCESSING", "class_name": "MeetingProcessingWorkflow" }, { "name": "note-translation", "binding": "NOTE_TRANSLATION", "class_name": "NoteTranslationWorkflow" }],
   "r2_buckets": [{
     "binding": "RECORDINGS",
     "bucket_name": "meeting-assistant-recordings"

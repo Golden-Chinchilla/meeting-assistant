@@ -1618,3 +1618,128 @@ input[type="range"]::-moz-range-thumb {
   z-index: 1;
   background: #f7f9fb;
 }
+
+.note-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.note-controls .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.note-edited {
+  color: var(--muted);
+}
+.note-sync {
+  color: #78622d;
+}
+.note-sync.failed,
+.note-stale {
+  color: #99543c;
+}
+.note-edit-form textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 140px;
+  max-height: 48vh;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+  line-height: 1.7;
+  color: inherit;
+  background: white;
+}
+.note-field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 14px;
+}
+.note-field-pair input {
+  width: 100%;
+}
+.note-conflict {
+  color: #99543c;
+}
+.note-conflict-details {
+  border-left: 2px solid #bd8c43;
+  padding-left: 14px;
+  margin: 16px 0;
+}
+.note-conflict-details p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.note-history {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+  max-height: 60vh;
+  overflow: auto;
+}
+.note-history li {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.note-history p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+.revision-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.note-text,
+.summary-section > p {
+  white-space: pre-wrap;
+}
+@media (max-width: 600px) {
+  .note-field-pair {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .note-conflict-details .dialog-actions {
+    flex-wrap: wrap;
+  }
+}
+.ui-language-switch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ui-language-switch button {
+  border: 0;
+  padding: 5px 2px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.ui-language-switch button[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.sidebar > .ui-language-switch {
+  justify-content: flex-end;
+  margin: -12px 0 8px;
+}
+.access-language {
+  position: absolute;
+  top: 24px;
+  right: 32px;
+}

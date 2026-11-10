@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Icon } from "./Icon";
 export function Dialog({
@@ -15,7 +16,11 @@ export function Dialog({
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
-    dialog?.querySelector<HTMLInputElement>("input:not([readonly])")?.focus();
+    dialog
+      ?.querySelector<
+        HTMLInputElement | HTMLTextAreaElement
+      >("input:not([readonly]), textarea")
+      ?.focus();
     return () => dialog?.close();
   }, []);
   return (
@@ -32,7 +37,7 @@ export function Dialog({
         <h2 id="dialog-title">{title}</h2>
         <button
           className="icon-button"
-          aria-label="关闭对话框"
+          aria-label={t("关闭对话框")}
           disabled={busy}
           onClick={onClose}
         >

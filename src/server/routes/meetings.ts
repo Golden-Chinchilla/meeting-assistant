@@ -5,6 +5,7 @@ import { meetingInputSchema, type MeetingStatus } from '../../shared/schemas';
 import type { AppEnv } from '../env';
 import { requireSession } from '../services/auth';
 import { audioRoutes } from './audio';
+import { noteRoutes } from './notes';
 import { processingRoutes } from './processing';
 
 export interface Row {
@@ -81,3 +82,5 @@ meetingRoutes.delete('/:id', async (c) => {
 meetingRoutes.route('/', audioRoutes);
 
 meetingRoutes.route('/', processingRoutes);
+
+meetingRoutes.route('/', noteRoutes);

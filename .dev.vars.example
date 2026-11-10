@@ -3,6 +3,8 @@
 
 # 开发环境（非密钥）
 APP_ENV=development
+# 本地编辑会保存；开启后才会调用付费翻译。生产环境不受此开关影响。
+ALLOW_LOCAL_TRANSLATION=false
 
 # 文本纪要与双语翻译：Vercel AI Gateway
 AI_GATEWAY_API_KEY=

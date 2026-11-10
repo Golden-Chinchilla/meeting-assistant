@@ -113,3 +113,9 @@ pnpm test:integration
 - 浏览器录音本地测试可使用 `http://127.0.0.1:5173/?syntheticMic=1`。该入口仅在本地开发有效，生成合成音并使用真实 MediaRecorder/IndexedDB；构建产物不包含测试音源逻辑。普通入口使用真实麦克风，需用户授权。
 - 90 分钟合成 PCM 只验证长文件传输，不替代作业的真实多人音频与 ASR/纪要验收。
 - `.dev.vars` 会被 Cloudflare Vite 插件复制到忽略的服务端 dist 目录以供本地预览；禁止手动上传整个 dist 作为公开静态资源。部署仅公开 dist/client，真实凭据不在前端构建中。
+
+## 编辑与语言切换阶段（2026-11-10）
+
+新增 `0004_note_editing.sql` 和 `NOTE_TRANSLATION` Workflow，细节见 [编辑文档](editing.md)。自动测试保持 `ALLOW_LOCAL_TRANSLATION=false`；真实翻译需在 `.dev.vars` 显式打开并重启服务，完成后关闭。
+
+发布顺序固定为：本地开发 → 类型检查/构建/适用测试及浏览器验证 → Git 提交并推送 → 远端增量迁移 → Cloudflare 部署 → 线上冒烟检查。GitHub push 当前不会自动部署。

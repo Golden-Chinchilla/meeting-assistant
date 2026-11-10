@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useState, type RefObject } from "react";
 import type { Meeting } from "../../shared/schemas";
 import { Icon } from "./ui/Icon";
@@ -35,11 +36,11 @@ export function AudioPlayer({
         audio.paused
       )
         return;
-      setError("暂时无法播放，请检查网络后重试，或下载原始录音。");
+      setError(t("暂时无法播放，请检查网络后重试，或下载原始录音。"));
     }
   }
   return (
-    <div className="audio-dock" role="region" aria-label="会议录音播放器">
+    <div className="audio-dock" role="region" aria-label={t("会议录音播放器")}>
       <audio
         ref={audioRef}
         id={`player-${meeting.id}`}
@@ -63,27 +64,27 @@ export function AudioPlayer({
         onEnded={() => setPlaying(false)}
         onError={() => {
           setPlaying(false);
-          setError("录音暂时无法播放，请刷新或下载原始文件。");
+          setError(t("录音暂时无法播放，请刷新或下载原始文件。"));
         }}
       />
       <button
         className="player-toggle"
-        aria-label={playing ? "暂停录音" : "播放录音"}
+        aria-label={playing ? t("暂停录音") : t("播放录音")}
         onClick={() => void toggle()}
       >
         <Icon name={playing ? "pause" : "play"} size={22} />
       </button>
       <div className="player-label">
-        <strong>会议原始录音</strong>
+        <strong>{t("会议原始录音")}</strong>
         <span title={meeting.audio?.name}>{meeting.audio?.name}</span>
       </div>
       <span className="player-time">
         {playbackTime(time)}{" "}
-        <span>/ {length ? playbackTime(length) : "未知时长"}</span>
+        <span>/ {length ? playbackTime(length) : t("未知时长")}</span>
       </span>
       <input
         className="player-progress"
-        aria-label="录音播放进度"
+        aria-label={t("录音播放进度")}
         type="range"
         min="0"
         max={length || 1}
@@ -104,7 +105,7 @@ export function AudioPlayer({
       <div className="player-volume">
         <Icon name="volume" />
         <input
-          aria-label="录音音量"
+          aria-label={t("录音音量")}
           type="range"
           min="0"
           max="1"
@@ -118,7 +119,7 @@ export function AudioPlayer({
         />
       </div>
       <select
-        aria-label="播放速度"
+        aria-label={t("播放速度")}
         value={rate}
         onChange={(event) => {
           setRate(event.target.value);
@@ -134,12 +135,12 @@ export function AudioPlayer({
       </select>
       {error && (
         <p className="player-error" role="alert">
-          {error}{" "}
+          {t(error)}{" "}
           <a
             href={`/api/meetings/${meeting.id}/audio`}
             download={meeting.audio?.name}
           >
-            下载录音
+            {t("下载录音")}
           </a>
         </p>
       )}

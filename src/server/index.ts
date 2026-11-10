@@ -29,7 +29,7 @@ app.use('/api/*', async (c, next) => {
 });
 app.use('/api/*', async (c, next) => {
   const isPart = c.req.method === 'PUT' && /^\/api\/meetings\/[^/]+\/uploads\/[^/]+\/parts\/\d+$/.test(c.req.path);
-  return bodyLimit({ maxSize: isPart ? PART_SIZE : 16 * 1024, onError: () => { throw new HTTPException(413); } })(c, next);
+  return bodyLimit({ maxSize: isPart ? PART_SIZE : c.req.method === 'PATCH' && /\/notes\//.test(c.req.path) ? 32 * 1024 : 16 * 1024, onError: () => { throw new HTTPException(413); } })(c, next);
 });
 app.get('/api/health', (c) => c.json({ status: 'ok', service: 'meeting-assistant', stage: 'audio-input' } as const));
 app.route('/api/access', accessRoutes);
@@ -38,9 +38,25 @@ app.notFound(() => { throw new HTTPException(404); });
 app.onError((error, c) => {
   const status = error instanceof HTTPException ? error.status : 500;
   const [code, message] = messages[status] ?? ['INTERNAL_ERROR', '服务暂时不可用，请稍后重试。'];
+  const en = /^en\b/i.test(c.req.header('Accept-Language') ?? '');
+  const english: Record<number, string> = {
+    400: 'Invalid input. Check your entries and retry.', 401: 'Invalid access code or expired session. Enter your code again.',
+    403: 'Untrusted request origin. Use the application page.', 404: 'Meeting or endpoint not found.',
+    409: 'The data or operation has changed. Refresh and review before retrying.', 413: 'Request is too large.',
+    415: 'Unsupported audio content or format.', 429: 'Too many requests. Please retry later.',
+    503: 'Service temporarily unavailable. Please retry later.',
+  };
+  const details: Record<string, string> = {
+    '这条纪要已有新版本。你的草稿已保留，请先核对最新内容。': 'This note has a newer version. Your draft is kept. Review the latest content.',
+    '修改已保存，后台任务启动结果待确认。请重新提交相同内容以恢复任务。': 'Edit saved, but task startup is unconfirmed. Submit the same content again to recover.',
+    '上一项翻译任务尚未结束，请稍后重试。': 'The previous translation is still running. Please retry later.',
+  };
+  const detail = error instanceof HTTPException && /[\u4e00-\u9fff]/.test(error.message) ? error.message : message;
   // Do not log exception bodies, which could contain credentials or meeting data.
-  return c.json({ error: { code, message: error instanceof HTTPException && /[\u4e00-\u9fff]/.test(error.message) ? error.message : message } }, status);
+  return c.json({ error: { code, message: en ? details[detail] ?? english[status] ?? 'Service temporarily unavailable. Please retry later.' : detail } }, status);
 });
 export default app;
 
 export { MeetingProcessingWorkflow } from './workflows/processing';
+
+export { NoteTranslationWorkflow } from './workflows/note-translation';

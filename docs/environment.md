@@ -1,6 +1,6 @@
 # 环境变量与密钥清单
 
-当前访问码/历史使用 D1 绑定，音频使用 R2。R2 签名凭据已接入并验证；AI 字段已填写且完成只读鉴权检查，尚未接入推理功能。下面列出完整核心功能配置契约。
+当前访问码/历史使用 D1 绑定，音频使用 R2。R2 签名凭据已接入并验证；AI 字段已配置并完成真实语音、纪要和编辑翻译调用。下面列出完整核心功能配置契约。
 
 ## 需要用户配置的四个凭据字段
 
@@ -20,6 +20,7 @@ Gateway 使用其托管模型计费/额度时，不需要额外配置 OPENAI_API
 | 字段 | 默认/当前值 | 说明 |
 | --- | --- | --- |
 | APP_ENV | development（本地） / production（线上） | 环境标记 |
+| ALLOW_LOCAL_TRANSLATION | false（本地） | 显式开启本地付费编辑翻译；自动测试保持关闭，生产无需此项 |
 | AI_GATEWAY_MODEL | openai/gpt-5.4-mini | 纪要与翻译默认模型 |
 | ASSEMBLYAI_SPEECH_MODEL | universal-3-5-pro | 转写默认模型 |
 | R2_ACCOUNT_ID | 43c7ebd0fad24becd2be46bae1961b55 | R2 S3 endpoint 使用的账号 ID |
@@ -32,6 +33,7 @@ APP_ENV 和 AI_GATEWAY_MODEL 已在生产 wrangler vars 中；R2_ACCOUNT_ID 和 
 - DB：D1 绑定，数据库与 ID 在 wrangler.jsonc；无需 DATABASE_URL 或数据库密码。
 - RECORDINGS：R2 原生绑定；与上述签名用的 S3 凭据用途不同。
 - MEETING_PROCESSING：已通过 Wrangler 绑定 meeting-processing Workflow；无需工作流 API Key。
+- NOTE_TRANSLATION：逐条翻译 Workflow 绑定，名称 note-translation；无需额外密钥。
 - 会话令牌和访问码由服务端随机生成并存摘要；当前不使用 JWT，无需 JWT_SECRET 或 SESSION_SECRET。
 - GitHub 和 Wrangler 已登录；本地发布无需在 .dev.vars 再填 GitHub Token 或 Cloudflare 全局 API Key。
 - 未来若接入 CI/CD，才在 CI Secrets 单独配置 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID；当前不需要。

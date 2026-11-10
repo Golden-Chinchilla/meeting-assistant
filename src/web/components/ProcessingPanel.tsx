@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   useInfiniteQuery,
@@ -16,6 +17,7 @@ import {
 import { json, request, errorMessage, ApiError } from "../api";
 import { playbackTime } from "./AudioPlayer";
 import { Icon } from "./ui/Icon";
+import { NoteControls } from "./NoteEditor";
 import { EvidenceSurface } from "./ui/EvidenceSurface";
 const failures: Record<string, string> = {
   SUBMISSION_UNCERTAIN:
@@ -98,7 +100,11 @@ export function ProcessingPanel({
         q.state.data?.status ?? meeting.status,
       )
         ? 5000
-        : false,
+        : q.state.data?.editableNotes.some(
+              (item) => item.syncStatus === "pending",
+            )
+          ? 2000
+          : false,
     retry: false,
   });
   const start = useMutation({
@@ -126,6 +132,22 @@ export function ProcessingPanel({
     retry: false,
   });
   const notes = state.data?.notes;
+  const editable = new Map(
+    state.data?.editableNotes.map((item) => [item.id, item]) ?? [],
+  );
+  const controls = (id: string) => {
+    const item = editable.get(id);
+    return item ? (
+      <NoteControls
+        item={item}
+        language={language}
+        meetingId={meeting.id}
+        userId={userId}
+        onChanged={() => client.invalidateQueries({ queryKey: key })}
+        onExpired={onExpired}
+      />
+    ) : null;
+  };
   const defaultCategory: Category | null = notes?.actions.length
     ? "actions"
     : notes?.decisions.length
@@ -197,7 +219,7 @@ export function ProcessingPanel({
       await onSeek(ms, play);
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      setPlayError("暂时无法播放，请使用底部播放器重试。");
+      setPlayError(t("暂时无法播放，请使用底部播放器重试。"));
     }
   }
   async function copyNotes() {
@@ -211,19 +233,26 @@ export function ProcessingPanel({
         notes[category].length
           ? [
               titles[category][lang],
-              ...notes[category].map((item) =>
-                [
+              ...notes[category].map((item, index) => {
+                const current = editable.get(`${category}-${index}`)?.content[
+                  language
+                ];
+                const owner = current ? current.owner : item.owner?.[language];
+                const deadline = current
+                  ? current.deadline
+                  : item.deadline?.[language];
+                return [
                   item.text[language],
-                  item.owner
-                    ? `${language === "zh" ? "负责人" : "Owner"}: ${item.owner[language]}`
+                  owner
+                    ? `${language === "zh" ? "负责人" : "Owner"}: ${owner}`
                     : null,
-                  item.deadline
-                    ? `${language === "zh" ? "期限" : "Due"}: ${item.deadline[language]}`
+                  deadline
+                    ? `${language === "zh" ? "期限" : "Due"}: ${deadline}`
                     : null,
                 ]
                   .filter(Boolean)
-                  .join("\n"),
-              ),
+                  .join("\n");
+              }),
             ]
           : [],
       ),
@@ -233,7 +262,7 @@ export function ProcessingPanel({
       setCopied(true);
       setCopyError("");
     } catch {
-      setCopyError("无法自动复制，请选择纪要文本后手动复制。");
+      setCopyError(t("无法自动复制，请选择纪要文本后手动复制。"));
     }
   }
   useEffect(() => {
@@ -245,20 +274,20 @@ export function ProcessingPanel({
   if (state.isPending)
     return (
       <section className="workspace-loading" role="status">
-        正在读取转写与纪要…
+        {t("正在读取转写与纪要…")}
       </section>
     );
   return (
     <section
       className={`processing-workspace ${selection ? "with-evidence" : ""}`}
-      aria-label="转写与双语纪要"
+      aria-label={t("转写与双语纪要")}
     >
       <div className="document-flow">
         <div className="document-tabs">
           <div
             className="content-tabs"
             role="tablist"
-            aria-label="会议内容"
+            aria-label={t("会议内容")}
             onKeyDown={(event) => {
               if (
                 !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
@@ -287,7 +316,7 @@ export function ProcessingPanel({
               aria-controls="notes-panel"
               onClick={() => setTab("notes")}
             >
-              纪要
+              {t("纪要")}
             </button>
             <button
               id="transcript-tab"
@@ -297,7 +326,7 @@ export function ProcessingPanel({
               aria-controls="transcript-panel"
               onClick={() => setTab("transcript")}
             >
-              转写
+              {t("转写")}
             </button>
           </div>
           {notes && tab === "notes" && (
@@ -305,13 +334,13 @@ export function ProcessingPanel({
               <div
                 className="language-switch"
                 role="group"
-                aria-label="纪要语言"
+                aria-label={t("纪要语言")}
               >
                 <button
                   aria-pressed={language === "zh"}
                   onClick={() => setLanguage("zh")}
                 >
-                  中文
+                  {t("中文")}
                 </button>
                 <button
                   aria-pressed={language === "en"}
@@ -322,7 +351,7 @@ export function ProcessingPanel({
               </div>
               <button
                 className="icon-button copy-button"
-                aria-label={copied ? "纪要已复制" : "复制当前语言纪要"}
+                aria-label={copied ? t("纪要已复制") : t("复制当前语言纪要")}
                 onClick={() => void copyNotes()}
               >
                 <Icon name={copied ? "check" : "copy"} />
@@ -334,9 +363,13 @@ export function ProcessingPanel({
           {["queued", "failed"].includes(status) && (
             <div className="processing-callout">
               <div>
-                <h2>{status === "queued" ? "录音已就绪" : "处理尚未完成"}</h2>
+                <h2>
+                  {status === "queued" ? t("录音已就绪") : t("处理尚未完成")}
+                </h2>
                 <p>
-                  转写录音、区分说话人，并整理成中英文纪要。关闭页面后，处理仍会继续。
+                  {t(
+                    "转写录音、区分说话人，并整理成中英文纪要。关闭页面后，处理仍会继续。",
+                  )}
                 </p>
               </div>
               <button
@@ -348,16 +381,17 @@ export function ProcessingPanel({
                 onClick={() => start.mutate()}
               >
                 {start.isPending
-                  ? "正在启动…"
+                  ? t("正在启动…")
                   : status === "failed"
-                    ? "继续处理"
-                    : "转写并生成纪要"}
+                    ? t("继续处理")
+                    : t("转写并生成纪要")}
               </button>
               <details className="data-details">
-                <summary>音频与文本如何处理</summary>
+                <summary>{t("音频与文本如何处理")}</summary>
                 <p>
-                  录音发送至 AssemblyAI 转写，转写文本通过 AI Gateway
-                  发送给语言模型生成纪要。
+                  {t(
+                    "录音发送至 AssemblyAI 转写，转写文本通过 AI Gateway 发送给语言模型生成纪要。",
+                  )}
                 </p>
               </details>
             </div>
@@ -367,38 +401,40 @@ export function ProcessingPanel({
               <div>
                 <h2>
                   {status === "transcribing"
-                    ? "正在听取这场讨论"
-                    : "正在整理双语纪要"}
+                    ? t("正在听取这场讨论")
+                    : t("正在整理双语纪要")}
                 </h2>
                 <p>
                   {status === "transcribing"
-                    ? "正在转写和区分说话人。"
-                    : "转写已保存，正在生成并核查纪要。"}
-                  你可以离开页面，稍后回来查看。
+                    ? t("正在转写和区分说话人。")
+                    : t("转写已保存，正在生成并核查纪要。")}
+                  {t("你可以离开页面，稍后回来查看。")}
                 </p>
               </div>
               <div className="processing-steps">
                 <span className="step-done">
                   <Icon name="check" size={14} />
-                  录音已保存
+                  {t("录音已保存")}
                 </span>
                 <span
                   className={
                     status === "generating" ? "step-done" : "step-current"
                   }
                 >
-                  转写
+                  {t("转写")}
                 </span>
                 <span className={status === "generating" ? "step-current" : ""}>
-                  双语纪要
+                  {t("双语纪要")}
                 </span>
               </div>
             </div>
           )}
           {state.data?.errorCode && (
             <p className="error" role="alert">
-              {failures[state.data.errorCode] ??
-                "处理暂时失败，已保留录音和已完成的结果，可以继续处理。"}
+              {t(
+                failures[state.data.errorCode] ??
+                  t("处理暂时失败，已保留录音和已完成的结果，可以继续处理。"),
+              )}
             </p>
           )}
           {(state.error || start.error) && (
@@ -409,7 +445,7 @@ export function ProcessingPanel({
                   className="text-button"
                   onClick={() => void state.refetch()}
                 >
-                  重新读取纪要
+                  {t("重新读取纪要")}
                 </button>
               )}
             </p>
@@ -423,7 +459,7 @@ export function ProcessingPanel({
               }}
             >
               <Icon name="refresh" size={14} />
-              刷新处理状态
+              {t("刷新处理状态")}
             </button>
           )}
         </div>
@@ -438,16 +474,17 @@ export function ProcessingPanel({
               <>
                 <p className="generation-disclosure">
                   <Icon name="info" size={15} />
-                  AI 生成，请结合录音核对
+                  {t("AI 生成，请结合录音核对")}
                 </p>
                 {copyError && (
                   <p className="error" role="alert">
-                    {copyError}
+                    {t(copyError)}
                   </p>
                 )}
                 <section className="summary-section">
-                  <h2>{language === "zh" ? "摘要" : "Summary"}</h2>
+                  <h2>{language === "zh" ? t("摘要") : "Summary"}</h2>
                   <p>{notes.summary[language]}</p>
+                  {controls("summary-0")}
                 </section>
                 {categories.map((category) =>
                   notes[category].length ? (
@@ -456,7 +493,7 @@ export function ProcessingPanel({
                       key={category}
                     >
                       <h2>
-                        {titles[category][language === "zh" ? 0 : 1]}
+                        {t(titles[category][0])}
                         {category === "actions" && (
                           <span className="item-count">
                             {notes[category].length}
@@ -465,6 +502,8 @@ export function ProcessingPanel({
                       </h2>
                       <ul className="note-items">
                         {notes[category].map((item, index) => {
+                          const current = editable.get(`${category}-${index}`)
+                            ?.content[language];
                           const selected =
                             selection?.key === `${category}-${index}`;
                           return (
@@ -474,16 +513,24 @@ export function ProcessingPanel({
                             >
                               <p className="note-text">{item.text[language]}</p>
                               <div className="note-item-footer">
-                                {item.owner && (
+                                {(current
+                                  ? current.owner
+                                  : item.owner?.[language]) && (
                                   <span className="note-owner">
-                                    {language === "zh" ? "负责人" : "Owner"}{" "}
-                                    {item.owner[language]}
+                                    {language === "zh" ? t("负责人") : "Owner"}{" "}
+                                    {current
+                                      ? current.owner
+                                      : item.owner?.[language]}
                                   </span>
                                 )}
-                                {item.deadline && (
+                                {(current
+                                  ? current.deadline
+                                  : item.deadline?.[language]) && (
                                   <span>
-                                    {language === "zh" ? "期限" : "Due"}{" "}
-                                    {item.deadline[language]}
+                                    {language === "zh" ? t("期限") : "Due"}{" "}
+                                    {current
+                                      ? current.deadline
+                                      : item.deadline?.[language]}
                                   </span>
                                 )}
                                 <button
@@ -500,10 +547,13 @@ export function ProcessingPanel({
                                 >
                                   <Icon name="clock" size={13} />
                                   {language === "zh"
-                                    ? `查看依据 ${item.evidence.length}处`
+                                    ? t("查看依据 {v0}处", {
+                                        v0: item.evidence.length,
+                                      })
                                     : `Sources ${item.evidence.length}`}
                                 </button>
                               </div>
+                              {controls(`${category}-${index}`)}
                             </li>
                           );
                         })}
@@ -515,7 +565,7 @@ export function ProcessingPanel({
             ) : (
               !active &&
               !["queued", "failed"].includes(status) && (
-                <p className="muted">双语纪要将在处理完成后显示。</p>
+                <p className="muted">{t("双语纪要将在处理完成后显示。")}</p>
               )
             )}
           </div>
@@ -527,21 +577,24 @@ export function ProcessingPanel({
             className="transcript-content"
           >
             <div className="transcript-heading">
-              <h2>按说话人转写</h2>
+              <h2>{t("按说话人转写")}</h2>
               {transcript.data && (
-                <span>{transcript.data.pages[0].total} 段发言</span>
+                <span>
+                  {transcript.data.pages[0].total}
+                  {t("段发言")}
+                </span>
               )}
             </div>
             <p className="generation-disclosure">
-              编号用于区分声音，不代表真实姓名。点击时间可定位录音。
+              {t("编号用于区分声音，不代表真实姓名。点击时间可定位录音。")}
             </p>
             {!state.data?.hasTranscript && (
               <p className="muted">
-                转写完成后，所有发言会按时间顺序显示在这里。
+                {t("转写完成后，所有发言会按时间顺序显示在这里。")}
               </p>
             )}
             {transcript.isPending && state.data?.hasTranscript && (
-              <p role="status">正在读取发言…</p>
+              <p role="status">{t("正在读取发言…")}</p>
             )}
             {transcript.error && (
               <p className="error" role="alert">
@@ -550,7 +603,7 @@ export function ProcessingPanel({
                   className="text-button"
                   onClick={() => void transcript.refetch()}
                 >
-                  重试
+                  {t("重试")}
                 </button>
               </p>
             )}
@@ -560,7 +613,7 @@ export function ProcessingPanel({
                   <button
                     className="transcript-time"
                     onClick={() => void seek(segment.start)}
-                    aria-label={`定位发言 ${segment.id + 1}`}
+                    aria-label={t("定位发言 {v0}", { v0: segment.id + 1 })}
                   >
                     {stamp(segment.start)}
                   </button>
@@ -574,7 +627,8 @@ export function ProcessingPanel({
                           } as import("react").CSSProperties
                         }
                       />
-                      说话人 {segment.speaker}
+                      {t("说话人")}
+                      {segment.speaker}
                       <span className="segment-number">#{segment.id + 1}</span>
                     </div>
                     <p>{segment.text}</p>
@@ -588,14 +642,16 @@ export function ProcessingPanel({
                 disabled={transcript.isFetchingNextPage}
                 onClick={() => void transcript.fetchNextPage()}
               >
-                {transcript.isFetchingNextPage ? "加载中…" : "加载更多发言"}
+                {transcript.isFetchingNextPage
+                  ? t("加载中…")
+                  : t("加载更多发言")}
               </button>
             )}
           </div>
         )}
         {playError && (
           <p className="error" role="alert">
-            {playError}
+            {t(playError)}
           </p>
         )}
       </div>
@@ -623,14 +679,15 @@ export function ProcessingPanel({
           >
             <header className="evidence-heading">
               <div>
-                <h2 id="evidence-title">原话依据</h2>
+                <h2 id="evidence-title">{t("原话依据")}</h2>
                 <p>
-                  对应{titles[selection.category][0]} {selection.index + 1}
+                  {t("对应")}
+                  {t(titles[selection.category][0])} {selection.index + 1}
                 </p>
               </div>
               <button
                 className="icon-button"
-                aria-label="关闭原话面板"
+                aria-label={t("关闭原话面板")}
                 onClick={closeEvidence}
               >
                 <Icon name="close" />
@@ -639,7 +696,7 @@ export function ProcessingPanel({
             <div className="evidence-body">
               {evidenceQueries.some((q) => q.isPending) && (
                 <p className="muted" role="status">
-                  正在查找相关发言…
+                  {t("正在查找相关发言…")}
                 </p>
               )}
               {evidenceError && (
@@ -651,7 +708,7 @@ export function ProcessingPanel({
                       evidenceQueries.forEach((q) => void q.refetch())
                     }
                   >
-                    重试
+                    {t("重试")}
                   </button>
                 </p>
               )}
@@ -659,7 +716,7 @@ export function ProcessingPanel({
                 <div
                   className="source-picker"
                   role="group"
-                  aria-label="选择引用发言"
+                  aria-label={t("选择引用发言")}
                 >
                   {selection.ids.map((id) => (
                     <button
@@ -690,7 +747,8 @@ export function ProcessingPanel({
                           } as import("react").CSSProperties
                         }
                       />
-                      说话人 {source.speaker}
+                      {t("说话人")}
+                      {source.speaker}
                     </strong>
                     <button
                       className="time-chip"
@@ -705,11 +763,11 @@ export function ProcessingPanel({
                     onClick={() => void seek(source.start, true)}
                   >
                     <Icon name="play" size={15} />
-                    播放此段
+                    {t("播放此段")}
                   </button>
                   {context.length > 0 && (
                     <section className="source-context">
-                      <h3>相关上下文</h3>
+                      <h3>{t("相关上下文")}</h3>
                       {context.map((segment) => (
                         <div className="context-segment" key={segment.id}>
                           <button
@@ -717,7 +775,10 @@ export function ProcessingPanel({
                             onClick={() => void seek(segment.start)}
                           >
                             {stamp(segment.start)}
-                            <span>说话人 {segment.speaker}</span>
+                            <span>
+                              {t("说话人")}
+                              {segment.speaker}
+                            </span>
                           </button>
                           <p>{segment.text}</p>
                         </div>
@@ -730,12 +791,12 @@ export function ProcessingPanel({
                 !evidenceError &&
                 evidenceQueries.every((q) => !q.isPending) && (
                   <p className="muted">
-                    暂时找不到这段发言，请关闭后重新打开依据。
+                    {t("暂时找不到这段发言，请关闭后重新打开依据。")}
                   </p>
                 )}
               {playError && (
                 <p className="error" role="alert">
-                  {playError}
+                  {t(playError)}
                 </p>
               )}
             </div>
@@ -789,7 +850,7 @@ function SourceQuote({ text }: { text: string }) {
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? "收起原话" : "展开完整原话"}
+          {expanded ? t("收起原话") : t("展开完整原话")}
         </button>
       )}
     </>
