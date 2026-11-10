@@ -7,6 +7,7 @@
 ## 文档导航
 
 - [中文及混说验收](docs/language-acceptance.md)：公开样本、已修问题与识别限制。
+- [浏览器与真机验收](docs/device-acceptance.md)：Safari 实测结果、手机和麦克风操作步骤。
 - [编辑与语言切换](docs/editing.md)：原文先保存、后台翻译、版本冲突及历史。
 - [界面与交互](docs/interface.md)：三栏工作台、原话核对、播放器及响应式验证。
 - [AI 协作约定](AGENTS.md)：项目边界、工程规范和验证要求。

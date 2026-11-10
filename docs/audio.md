@@ -72,7 +72,7 @@ CORS 配置见 `config/r2-cors.json`；签名密钥在 Workers Secrets，前端�
 - 真实云端 MP3/WAV/M4A/WebM 样本：签名 PUT、CORS、Workers 原生合并、私有回放、范围读取和字节一致性通过，脚本生成的测试录音已清理。
 - 浏览器本地：MediaRecorder 合成音录制、IndexedDB 刷新恢复、上传、回放通过；真实 WAV 文件选择与保存通过。
 - 线上真实浏览器：MP3 文件选择、XHR R2 直传、回放通过。
-- 尚未验证：用户物理麦克风授权与设备、Safari。真实长录音、ASR 及双语纪要验证见 [验收记录](acceptance.md)。
+- 补充完成本机桌面 Safari 线上 WAV 回放，以及本地 WebM 合成音录制、暂存刷新恢复、上传与回放，见 [设备验收](device-acceptance.md)。用户物理麦克风授权与收音、实际手机硬件仍待验证。真实长录音、ASR 及双语纪要验证见 [验收记录](acceptance.md)。
 
 ## 公开测试素材
 
