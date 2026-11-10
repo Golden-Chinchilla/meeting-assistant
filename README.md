@@ -6,6 +6,7 @@
 
 ## 文档导航
 
+- [界面与交互](docs/interface.md)：三栏工作台、原话核对、播放器及响应式验证。
 - [AI 协作约定](AGENTS.md)：项目边界、工程规范和验证要求。
 - [转写与双语纪要](docs/processing.md)：模型、后台任务、恢复和接口。
 - [完整录音验收](docs/acceptance.md)：公开原文件、许可和真实结果。
@@ -52,7 +53,7 @@ pnpm preview
 - 语音：AssemblyAI Universal-3.5 Pro + Speaker Diarization。
 - 纪要与翻译：OpenAI GPT-5.4 mini，经 Vercel AI SDK 统一接口，经 AI Gateway。
 
-仅安装当前骨架使用的依赖，已引入 TanStack Query 管理服务端数据，后续按功能增加国际化、样式和模型接入依赖。安装版本以 `pnpm-lock.yaml` 为准。
+前端使用 TanStack Query 管理服务端数据，字体使用 Fontsource 自托管的 IBM Plex Sans 与 Noto Sans SC。模型经 AI SDK/Gateway 接入。安装版本以 `pnpm-lock.yaml` 为准。
 
 ## 部署状态
 

@@ -1,67 +1,797 @@
-import { useState } from 'react';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Meeting } from '../../shared/schemas';
-import { processingSchema, transcriptPageSchema } from '../../shared/processing';
-import { json, request, errorMessage } from '../api';
+import { useEffect, useRef, useState } from "react";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import type { Meeting } from "../../shared/schemas";
+import {
+  processingSchema,
+  transcriptPageSchema,
+  type Notes,
+  type Transcript,
+} from "../../shared/processing";
+import { json, request, errorMessage, ApiError } from "../api";
+import { playbackTime } from "./AudioPlayer";
+import { Icon } from "./ui/Icon";
+import { EvidenceSurface } from "./ui/EvidenceSurface";
 const failures: Record<string, string> = {
-  SUBMISSION_UNCERTAIN: '语音任务提交结果不确定，请联系管理员核对，避免重复计费。',
-  NO_SPEECH: '录音中未检测到可转写的语音。',
-  TRANSCRIPTION_FAILED: '语音服务处理失败，可继续处理重查原任务。',
-  TRANSCRIPTION_TIMEOUT: '语音任务仍未完成，可继续处理原任务。',
-  NOTES_REVIEW_FAILED: '纪要事实核查暂时失败，已保存转写和草稿，可继续核查。',
-  NOTES_FAILED: '纪要生成失败，已保留转写，重试将重新调用纪要模型。',
-  INVALID_EVIDENCE: '纪要依据校验未通过，已保留转写，可重试生成。',
-  TRANSCRIPT_TOO_LONG: '转写文本超过当前纪要处理范围，请联系管理员。',
+  SUBMISSION_UNCERTAIN:
+    "语音任务的提交结果不确定。请联系管理员核对，避免重复计费。",
+  NO_SPEECH: "录音中未检测到可转写的语音。",
+  TRANSCRIPTION_FAILED:
+    "语音服务处理失败。请联系管理员核对原任务，或新建会议重新上传。",
+  TRANSCRIPTION_TIMEOUT: "语音任务暂未完成，可以继续查询原任务。",
+  NOTES_FAILED: "纪要生成失败，已保留转写。继续处理会重新生成纪要。",
+  NOTES_REVIEW_FAILED: "纪要核查暂时失败，已保存转写和草稿，可以继续处理。",
+  INVALID_EVIDENCE: "纪要依据核查未通过，已保存转写，可以重新生成。",
+  TRANSCRIPT_TOO_LONG: "转写文本超过当前处理范围，请联系管理员。",
 };
-const time = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
-export function ProcessingPanel({ meeting, userId, onChanged }: { meeting: Meeting; userId: string; onChanged: () => Promise<void> }) {
+const categories = ["actions", "decisions", "topics", "openQuestions"] as const;
+type Category = (typeof categories)[number];
+const titles: Record<Category, [string, string]> = {
+  topics: ["主要议题", "Topics"],
+  decisions: ["确认决策", "Confirmed decisions"],
+  actions: ["行动项", "Action items"],
+  openQuestions: ["待解决问题", "Open questions"],
+};
+interface Selection {
+  key: string;
+  category: Category;
+  index: number;
+  ids: number[];
+}
+const selectionFor = (
+  category: Category,
+  index: number,
+  item: Notes[Category][number],
+): Selection => ({
+  key: `${category}-${index}`,
+  category,
+  index,
+  ids: item.evidence,
+});
+const stamp = (ms: number) => playbackTime(ms / 1000);
+export function ProcessingPanel({
+  meeting,
+  userId,
+  onChanged,
+  onExpired,
+  onSeek,
+}: {
+  meeting: Meeting;
+  userId: string;
+  onChanged: () => Promise<void>;
+  onExpired: () => void;
+  onSeek: (ms: number, play?: boolean) => Promise<void>;
+}) {
   const client = useQueryClient();
-  const [language, setLanguage] = useState<'zh' | 'en'>('zh');
-  const key = ['processing', userId, meeting.id];
-  const state = useQuery({ queryKey: key, enabled: Boolean(meeting.audio), queryFn: ({ signal }) => json(`/meetings/${meeting.id}/processing`, processingSchema, { signal }),
-    refetchInterval: query => ['transcribing','generating'].includes(query.state.data?.status ?? meeting.status) ? 5000 : false, retry: false,
+  const [language, setLanguage] = useState<"zh" | "en">("zh");
+  const [tab, setTab] = useState<"notes" | "transcript">("notes");
+  const [selectionOverride, setSelection] = useState<
+    Selection | null | undefined
+  >(undefined);
+  const [pickedSource, setPickedSource] = useState<number | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState("");
+  const [playError, setPlayError] = useState("");
+  const [wide, setWide] = useState(
+    () => window.matchMedia("(min-width: 1200px)").matches,
+  );
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1200px)");
+    const update = () => setWide(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  const key = ["processing", userId, meeting.id];
+  const state = useQuery({
+    queryKey: key,
+    enabled: Boolean(meeting.audio),
+    queryFn: ({ signal }) =>
+      json(`/meetings/${meeting.id}/processing`, processingSchema, { signal }),
+    refetchInterval: (q) =>
+      ["transcribing", "generating"].includes(
+        q.state.data?.status ?? meeting.status,
+      )
+        ? 5000
+        : false,
+    retry: false,
   });
-  const start = useMutation({ mutationFn: () => request(`/meetings/${meeting.id}/process`, { method: 'POST', body: '{}' }), onSuccess: async () => {
-    await client.invalidateQueries({ queryKey: key }); await onChanged();
-  } });
-  const transcript = useInfiniteQuery({ queryKey: ['transcript', userId, meeting.id], initialPageParam: 0,
-    queryFn: ({ pageParam, signal }) => json(`/meetings/${meeting.id}/transcript?offset=${pageParam}`, transcriptPageSchema, { signal }),
-    getNextPageParam: page => page.next ?? undefined, enabled: state.data?.hasTranscript === true, retry: false,
+  const start = useMutation({
+    mutationFn: () =>
+      request(`/meetings/${meeting.id}/process`, {
+        method: "POST",
+        body: "{}",
+      }),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: key });
+      await onChanged();
+    },
   });
-  if (!meeting.audio) return null;
+  const transcript = useInfiniteQuery({
+    queryKey: ["transcript", userId, meeting.id],
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) =>
+      json(
+        `/meetings/${meeting.id}/transcript?offset=${pageParam}`,
+        transcriptPageSchema,
+        { signal },
+      ),
+    getNextPageParam: (page) => page.next ?? undefined,
+    enabled: state.data?.hasTranscript === true,
+    retry: false,
+  });
+  const notes = state.data?.notes;
+  const defaultCategory: Category | null = notes?.actions.length
+    ? "actions"
+    : notes?.decisions.length
+      ? "decisions"
+      : null;
+  const defaultSelection =
+    wide && notes && defaultCategory
+      ? selectionFor(defaultCategory, 0, notes[defaultCategory][0])
+      : null;
+  const selection =
+    selectionOverride === undefined ? defaultSelection : selectionOverride;
+  const offsets = [
+    ...new Set(
+      (selection?.ids ?? [])
+        .flatMap((id) => [id - 1, id, id + 1])
+        .filter((id) => id >= 0)
+        .map((id) => Math.floor(id / 100) * 100),
+    ),
+  ];
+  const evidenceQueries = useQueries({
+    queries: offsets.map((offset) => ({
+      queryKey: ["transcript-page", userId, meeting.id, offset],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        json(
+          `/meetings/${meeting.id}/transcript?offset=${offset}`,
+          transcriptPageSchema,
+          { signal },
+        ),
+      staleTime: Infinity,
+      retry: false,
+    })),
+  });
+  const evidenceError = evidenceQueries.find((q) => q.error)?.error;
+  const firstError =
+    state.error || start.error || transcript.error || evidenceError;
+  useEffect(() => {
+    if (firstError instanceof ApiError && firstError.status === 401)
+      onExpired();
+  }, [firstError, onExpired]);
+
+  const sourceMap = new Map<number, Transcript["segments"][number]>();
+  for (const query of evidenceQueries)
+    for (const segment of query.data?.segments ?? [])
+      sourceMap.set(segment.id, segment);
+  const sourceId =
+    pickedSource !== null && selection?.ids.includes(pickedSource)
+      ? pickedSource
+      : selection?.category === "actions"
+        ? selection.ids.at(-1)
+        : selection?.ids[0];
+  const source = sourceId === undefined ? undefined : sourceMap.get(sourceId);
+  const context =
+    sourceId === undefined
+      ? []
+      : [sourceMap.get(sourceId - 1), sourceMap.get(sourceId + 1)].filter(
+          (s): s is Transcript["segments"][number] => Boolean(s),
+        );
+  const segments =
+    transcript.data?.pages.flatMap((page) => page.segments) ?? [];
   const status = state.data?.status ?? meeting.status;
-  const active = ['transcribing','generating'].includes(status);
-  const segments = transcript.data?.pages.flatMap(p => p.segments) ?? [];
-  function seek(ms: number) {
-    const player = document.getElementById(`player-${meeting.id}`) as HTMLAudioElement | null;
-    if (player) { player.currentTime = ms / 1000; player.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  const active = ["transcribing", "generating"].includes(status);
+  function closeEvidence() {
+    setSelection(null);
+    triggerRef.current?.focus();
   }
-  return <section className="processing-panel" aria-label="转写与双语纪要">
-    <h3>转写与双语纪要</h3>
-    {['queued','failed'].includes(status) && <><p className="muted">录音将发送至 AssemblyAI 转写，转写文本经 AI Gateway 发送至语言模型生成纪要。处理在后台继续，关闭页面后可回来查看。</p>
-      <button className="primary" disabled={start.isPending || state.data?.errorCode === 'SUBMISSION_UNCERTAIN'} onClick={() => start.mutate()}>{start.isPending ? '正在启动…' : status === 'failed' ? '继续处理' : '转写并生成纪要'}</button></>}
-    {active && <div role="status"><p>{status === 'transcribing' ? '正在转写和区分说话人…' : '转写已保存，正在生成中英双语纪要…'}</p><p className="small muted">长录音可能需要数分钟，页面会自动更新。</p><button className="quiet" disabled={start.isPending} onClick={() => start.mutate()}>检查并继续后台任务</button></div>}
-    {state.data?.errorCode && <p className="error" role="alert">{failures[state.data.errorCode] ?? '处理暂时失败，已保存原始录音和已完成的结果，可继续处理。'}</p>}
-    {(state.error || start.error) && <p className="error" role="alert">{errorMessage(state.error || start.error)}</p>}
-    <button className="quiet" onClick={() => { void state.refetch(); void onChanged(); }}>刷新处理状态</button>
-    {state.data?.notes && <div className="minutes"><div className="actions"><h3>会议纪要</h3><button className={language === 'zh' ? 'secondary' : 'quiet'} aria-pressed={language === 'zh'} onClick={() => setLanguage('zh')}>中文</button><button className={language === 'en' ? 'secondary' : 'quiet'} aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>English</button></div>
-      <p className="small muted">AI 生成，请结合录音核对。依据编号对应下方发言段落。</p>
-      <h4>{language === 'zh' ? '摘要' : 'Summary'}</h4><p>{state.data.notes.summary[language]}</p>
-      {(['topics','decisions','actions','openQuestions'] as const).map(category => {
-        const titles = { topics: ['主要议题','Topics'], decisions: ['确认决策','Confirmed decisions'], actions: ['行动项','Action items'], openQuestions: ['待解决问题','Open questions'] };
-        const items = state.data!.notes![category];
-        if (!items.length) return null;
-        return <section key={category}><h4>{titles[category][language === 'zh' ? 0 : 1]}</h4><ul>{items.map((item, index) => <li key={index}><p>{item.text[language]}</p>
-          {item.owner && <p className="small">{language === 'zh' ? '负责人：' : 'Owner: '}{item.owner[language]}</p>}
-          {item.deadline && <p className="small">{language === 'zh' ? '期限：' : 'Deadline: '}{item.deadline[language]}</p>}
-          <p className="small muted">{language === 'zh' ? '依据发言：' : 'Evidence: '}{item.evidence.map(id => `#${id + 1}`).join(', ')}</p></li>)}</ul></section>;
-      })}
-    </div>}
-    {state.data?.hasTranscript && <div className="transcript"><h3>按说话人转写</h3><p className="small muted">编号用于区分声音，不代表真实姓名。点击时间可定位录音。</p>
-      {transcript.data && <p className="small muted">共 {transcript.data.pages[0].total} 段 · {transcript.data.pages[0].language} · {transcript.data.pages[0].model}</p>}
-      {transcript.error && <p role="alert" className="error">{errorMessage(transcript.error)} <button className="quiet" onClick={() => void transcript.refetch()}>重试</button></p>}
-      <ol className="segments">{segments.map(s => <li key={s.id}><div><strong>Speaker {s.speaker}</strong> <button className="quiet" onClick={() => seek(s.start)} aria-label={`定位发言 ${s.id + 1}`}>{time(s.start)}–{time(s.end)}</button><span className="small muted"> #{s.id + 1}</span></div><p>{s.text}</p></li>)}</ol>
-      {transcript.hasNextPage && <button className="secondary" disabled={transcript.isFetchingNextPage} onClick={() => void transcript.fetchNextPage()}>{transcript.isFetchingNextPage ? '加载中…' : '加载更多发言'}</button>}
-    </div>}
-  </section>;
+  async function seek(ms: number, play = false) {
+    setPlayError("");
+    try {
+      await onSeek(ms, play);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setPlayError("暂时无法播放，请使用底部播放器重试。");
+    }
+  }
+  async function copyNotes() {
+    if (!notes) return;
+    const lang = language === "zh" ? 0 : 1;
+    const text = [
+      meeting.title,
+      language === "zh" ? "摘要" : "Summary",
+      notes.summary[language],
+      ...categories.flatMap((category) =>
+        notes[category].length
+          ? [
+              titles[category][lang],
+              ...notes[category].map((item) =>
+                [
+                  item.text[language],
+                  item.owner
+                    ? `${language === "zh" ? "负责人" : "Owner"}: ${item.owner[language]}`
+                    : null,
+                  item.deadline
+                    ? `${language === "zh" ? "期限" : "Due"}: ${item.deadline[language]}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join("\n"),
+              ),
+            ]
+          : [],
+      ),
+    ].join("\n\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setCopyError("");
+    } catch {
+      setCopyError("无法自动复制，请选择纪要文本后手动复制。");
+    }
+  }
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  if (!meeting.audio) return null;
+  if (state.isPending)
+    return (
+      <section className="workspace-loading" role="status">
+        正在读取转写与纪要…
+      </section>
+    );
+  return (
+    <section
+      className={`processing-workspace ${selection ? "with-evidence" : ""}`}
+      aria-label="转写与双语纪要"
+    >
+      <div className="document-flow">
+        <div className="document-tabs">
+          <div
+            className="content-tabs"
+            role="tablist"
+            aria-label="会议内容"
+            onKeyDown={(event) => {
+              if (
+                !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
+              )
+                return;
+              event.preventDefault();
+              const next =
+                event.key === "Home"
+                  ? "notes"
+                  : event.key === "End"
+                    ? "transcript"
+                    : tab === "notes"
+                      ? "transcript"
+                      : "notes";
+              setTab(next);
+              event.currentTarget
+                .querySelector<HTMLButtonElement>(`#${next}-tab`)
+                ?.focus();
+            }}
+          >
+            <button
+              id="notes-tab"
+              tabIndex={tab === "notes" ? 0 : -1}
+              role="tab"
+              aria-selected={tab === "notes"}
+              aria-controls="notes-panel"
+              onClick={() => setTab("notes")}
+            >
+              纪要
+            </button>
+            <button
+              id="transcript-tab"
+              tabIndex={tab === "transcript" ? 0 : -1}
+              role="tab"
+              aria-selected={tab === "transcript"}
+              aria-controls="transcript-panel"
+              onClick={() => setTab("transcript")}
+            >
+              转写
+            </button>
+          </div>
+          {notes && tab === "notes" && (
+            <div className="note-tools">
+              <div
+                className="language-switch"
+                role="group"
+                aria-label="纪要语言"
+              >
+                <button
+                  aria-pressed={language === "zh"}
+                  onClick={() => setLanguage("zh")}
+                >
+                  中文
+                </button>
+                <button
+                  aria-pressed={language === "en"}
+                  onClick={() => setLanguage("en")}
+                >
+                  English
+                </button>
+              </div>
+              <button
+                className="icon-button copy-button"
+                aria-label={copied ? "纪要已复制" : "复制当前语言纪要"}
+                onClick={() => void copyNotes()}
+              >
+                <Icon name={copied ? "check" : "copy"} />
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="processing-state">
+          {["queued", "failed"].includes(status) && (
+            <div className="processing-callout">
+              <div>
+                <h2>{status === "queued" ? "录音已就绪" : "处理尚未完成"}</h2>
+                <p>
+                  转写录音、区分说话人，并整理成中英文纪要。关闭页面后，处理仍会继续。
+                </p>
+              </div>
+              <button
+                className="primary"
+                disabled={
+                  start.isPending ||
+                  state.data?.errorCode === "SUBMISSION_UNCERTAIN"
+                }
+                onClick={() => start.mutate()}
+              >
+                {start.isPending
+                  ? "正在启动…"
+                  : status === "failed"
+                    ? "继续处理"
+                    : "转写并生成纪要"}
+              </button>
+              <details className="data-details">
+                <summary>音频与文本如何处理</summary>
+                <p>
+                  录音发送至 AssemblyAI 转写，转写文本通过 AI Gateway
+                  发送给语言模型生成纪要。
+                </p>
+              </details>
+            </div>
+          )}
+          {active && (
+            <div className="processing-callout" role="status">
+              <div>
+                <h2>
+                  {status === "transcribing"
+                    ? "正在听取这场讨论"
+                    : "正在整理双语纪要"}
+                </h2>
+                <p>
+                  {status === "transcribing"
+                    ? "正在转写和区分说话人。"
+                    : "转写已保存，正在生成并核查纪要。"}
+                  你可以离开页面，稍后回来查看。
+                </p>
+              </div>
+              <div className="processing-steps">
+                <span className="step-done">
+                  <Icon name="check" size={14} />
+                  录音已保存
+                </span>
+                <span
+                  className={
+                    status === "generating" ? "step-done" : "step-current"
+                  }
+                >
+                  转写
+                </span>
+                <span className={status === "generating" ? "step-current" : ""}>
+                  双语纪要
+                </span>
+              </div>
+            </div>
+          )}
+          {state.data?.errorCode && (
+            <p className="error" role="alert">
+              {failures[state.data.errorCode] ??
+                "处理暂时失败，已保留录音和已完成的结果，可以继续处理。"}
+            </p>
+          )}
+          {(state.error || start.error) && (
+            <p className="error" role="alert">
+              {errorMessage(state.error || start.error)}
+              {state.error && (
+                <button
+                  className="text-button"
+                  onClick={() => void state.refetch()}
+                >
+                  重新读取纪要
+                </button>
+              )}
+            </p>
+          )}
+          {status !== "completed" && (
+            <button
+              className="text-button refresh-processing"
+              onClick={() => {
+                void state.refetch();
+                void onChanged();
+              }}
+            >
+              <Icon name="refresh" size={14} />
+              刷新处理状态
+            </button>
+          )}
+        </div>
+        {tab === "notes" ? (
+          <div
+            id="notes-panel"
+            role="tabpanel"
+            aria-labelledby="notes-tab"
+            className="notes-content"
+          >
+            {notes ? (
+              <>
+                <p className="generation-disclosure">
+                  <Icon name="info" size={15} />
+                  AI 生成，请结合录音核对
+                </p>
+                {copyError && (
+                  <p className="error" role="alert">
+                    {copyError}
+                  </p>
+                )}
+                <section className="summary-section">
+                  <h2>{language === "zh" ? "摘要" : "Summary"}</h2>
+                  <p>{notes.summary[language]}</p>
+                </section>
+                {categories.map((category) =>
+                  notes[category].length ? (
+                    <section
+                      className={`note-section category-${category}`}
+                      key={category}
+                    >
+                      <h2>
+                        {titles[category][language === "zh" ? 0 : 1]}
+                        {category === "actions" && (
+                          <span className="item-count">
+                            {notes[category].length}
+                          </span>
+                        )}
+                      </h2>
+                      <ul className="note-items">
+                        {notes[category].map((item, index) => {
+                          const selected =
+                            selection?.key === `${category}-${index}`;
+                          return (
+                            <li
+                              key={index}
+                              className={`note-item ${selected ? "note-selected" : ""}`}
+                            >
+                              <p className="note-text">{item.text[language]}</p>
+                              <div className="note-item-footer">
+                                {item.owner && (
+                                  <span className="note-owner">
+                                    {language === "zh" ? "负责人" : "Owner"}{" "}
+                                    {item.owner[language]}
+                                  </span>
+                                )}
+                                {item.deadline && (
+                                  <span>
+                                    {language === "zh" ? "期限" : "Due"}{" "}
+                                    {item.deadline[language]}
+                                  </span>
+                                )}
+                                <button
+                                  className="evidence-button"
+                                  aria-expanded={selected}
+                                  onClick={(event) => {
+                                    triggerRef.current = event.currentTarget;
+                                    setPickedSource(null);
+                                    setPlayError("");
+                                    setSelection(
+                                      selectionFor(category, index, item),
+                                    );
+                                  }}
+                                >
+                                  <Icon name="clock" size={13} />
+                                  {language === "zh"
+                                    ? `查看依据 ${item.evidence.length}处`
+                                    : `Sources ${item.evidence.length}`}
+                                </button>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  ) : null,
+                )}
+              </>
+            ) : (
+              !active &&
+              !["queued", "failed"].includes(status) && (
+                <p className="muted">双语纪要将在处理完成后显示。</p>
+              )
+            )}
+          </div>
+        ) : (
+          <div
+            id="transcript-panel"
+            role="tabpanel"
+            aria-labelledby="transcript-tab"
+            className="transcript-content"
+          >
+            <div className="transcript-heading">
+              <h2>按说话人转写</h2>
+              {transcript.data && (
+                <span>{transcript.data.pages[0].total} 段发言</span>
+              )}
+            </div>
+            <p className="generation-disclosure">
+              编号用于区分声音，不代表真实姓名。点击时间可定位录音。
+            </p>
+            {!state.data?.hasTranscript && (
+              <p className="muted">
+                转写完成后，所有发言会按时间顺序显示在这里。
+              </p>
+            )}
+            {transcript.isPending && state.data?.hasTranscript && (
+              <p role="status">正在读取发言…</p>
+            )}
+            {transcript.error && (
+              <p className="error" role="alert">
+                {errorMessage(transcript.error)}{" "}
+                <button
+                  className="text-button"
+                  onClick={() => void transcript.refetch()}
+                >
+                  重试
+                </button>
+              </p>
+            )}
+            <ol className="segments">
+              {segments.map((segment) => (
+                <li key={segment.id}>
+                  <button
+                    className="transcript-time"
+                    onClick={() => void seek(segment.start)}
+                    aria-label={`定位发言 ${segment.id + 1}`}
+                  >
+                    {stamp(segment.start)}
+                  </button>
+                  <div>
+                    <div className="speaker-name">
+                      <span
+                        className="speaker-dot"
+                        style={
+                          {
+                            "--speaker-color": speakerColor(segment.speaker),
+                          } as import("react").CSSProperties
+                        }
+                      />
+                      说话人 {segment.speaker}
+                      <span className="segment-number">#{segment.id + 1}</span>
+                    </div>
+                    <p>{segment.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {transcript.hasNextPage && (
+              <button
+                className="secondary load-transcript"
+                disabled={transcript.isFetchingNextPage}
+                onClick={() => void transcript.fetchNextPage()}
+              >
+                {transcript.isFetchingNextPage ? "加载中…" : "加载更多发言"}
+              </button>
+            )}
+          </div>
+        )}
+        {playError && (
+          <p className="error" role="alert">
+            {playError}
+          </p>
+        )}
+      </div>
+      {tab === "notes" ? (
+        <div
+          id="transcript-panel"
+          role="tabpanel"
+          aria-labelledby="transcript-tab"
+          hidden
+        />
+      ) : (
+        <div
+          id="notes-panel"
+          role="tabpanel"
+          aria-labelledby="notes-tab"
+          hidden
+        />
+      )}
+      {selection && (
+        <>
+          <EvidenceSurface
+            wide={wide}
+            onClose={closeEvidence}
+            restoreFocusRef={triggerRef}
+          >
+            <header className="evidence-heading">
+              <div>
+                <h2 id="evidence-title">原话依据</h2>
+                <p>
+                  对应{titles[selection.category][0]} {selection.index + 1}
+                </p>
+              </div>
+              <button
+                className="icon-button"
+                aria-label="关闭原话面板"
+                onClick={closeEvidence}
+              >
+                <Icon name="close" />
+              </button>
+            </header>
+            <div className="evidence-body">
+              {evidenceQueries.some((q) => q.isPending) && (
+                <p className="muted" role="status">
+                  正在查找相关发言…
+                </p>
+              )}
+              {evidenceError && (
+                <p className="error" role="alert">
+                  {errorMessage(evidenceError)}{" "}
+                  <button
+                    className="text-button"
+                    onClick={() =>
+                      evidenceQueries.forEach((q) => void q.refetch())
+                    }
+                  >
+                    重试
+                  </button>
+                </p>
+              )}
+              {selection.ids.length > 1 && (
+                <div
+                  className="source-picker"
+                  role="group"
+                  aria-label="选择引用发言"
+                >
+                  {selection.ids.map((id) => (
+                    <button
+                      key={id}
+                      className={sourceId === id ? "source-active" : ""}
+                      aria-pressed={sourceId === id}
+                      onClick={() => {
+                        setPickedSource(id);
+                        setPlayError("");
+                      }}
+                    >
+                      {sourceMap.has(id)
+                        ? stamp(sourceMap.get(id)!.start)
+                        : `#${id + 1}`}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {source && (
+                <>
+                  <div className="source-meta">
+                    <strong>
+                      <span
+                        className="speaker-dot"
+                        style={
+                          {
+                            "--speaker-color": "var(--amber)",
+                          } as import("react").CSSProperties
+                        }
+                      />
+                      说话人 {source.speaker}
+                    </strong>
+                    <button
+                      className="time-chip"
+                      onClick={() => void seek(source.start)}
+                    >
+                      {stamp(source.start)}
+                    </button>
+                  </div>
+                  <SourceQuote key={source.id} text={source.text} />
+                  <button
+                    className="secondary source-play"
+                    onClick={() => void seek(source.start, true)}
+                  >
+                    <Icon name="play" size={15} />
+                    播放此段
+                  </button>
+                  {context.length > 0 && (
+                    <section className="source-context">
+                      <h3>相关上下文</h3>
+                      {context.map((segment) => (
+                        <div className="context-segment" key={segment.id}>
+                          <button
+                            className="context-time"
+                            onClick={() => void seek(segment.start)}
+                          >
+                            {stamp(segment.start)}
+                            <span>说话人 {segment.speaker}</span>
+                          </button>
+                          <p>{segment.text}</p>
+                        </div>
+                      ))}
+                    </section>
+                  )}
+                </>
+              )}
+              {!source &&
+                !evidenceError &&
+                evidenceQueries.every((q) => !q.isPending) && (
+                  <p className="muted">
+                    暂时找不到这段发言，请关闭后重新打开依据。
+                  </p>
+                )}
+              {playError && (
+                <p className="error" role="alert">
+                  {playError}
+                </p>
+              )}
+            </div>
+          </EvidenceSurface>
+        </>
+      )}
+    </section>
+  );
+}
+const speakerColors = [
+  "#59888d",
+  "#9c7759",
+  "#7f73a6",
+  "#8a9562",
+  "#a96e81",
+  "#597ba0",
+  "#a18b4f",
+];
+function speakerColor(speaker: string) {
+  return speakerColors[
+    Array.from(speaker).reduce((sum, char) => sum + char.charCodeAt(0), 0) %
+      speakerColors.length
+  ];
+}
+
+function SourceQuote({ text }: { text: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const [canExpand, setCanExpand] = useState(false);
+  const quoteRef = useRef<HTMLQuoteElement>(null);
+  useEffect(() => {
+    if (expanded || !quoteRef.current) return;
+    const element = quoteRef.current;
+    const measure = () =>
+      setCanExpand(element.scrollHeight > element.clientHeight + 2);
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    measure();
+    return () => observer.disconnect();
+  }, [text, expanded]);
+  return (
+    <>
+      <blockquote
+        ref={quoteRef}
+        className={`source-quote ${!expanded ? "source-quote-collapsed" : ""}`}
+      >
+        {text}
+      </blockquote>
+      {(canExpand || expanded) && (
+        <button
+          className="text-button source-expand"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? "收起原话" : "展开完整原话"}
+        </button>
+      )}
+    </>
+  );
 }

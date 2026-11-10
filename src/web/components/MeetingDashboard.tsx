@@ -1,32 +1,111 @@
-import { useEffect, useState, type SubmitEvent } from 'react';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Meeting, MeetingStatus } from '../../shared/schemas';
-import { api, ApiError, errorMessage } from '../api';
-import { AudioPanel } from './AudioPanel';
-import { ProcessingPanel } from './ProcessingPanel';
-
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type SubmitEvent,
+} from "react";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import type { Meeting, MeetingStatus } from "../../shared/schemas";
+import { api, ApiError, errorMessage } from "../api";
+import { AudioPanel } from "./AudioPanel";
+import { ProcessingPanel } from "./ProcessingPanel";
+import { AudioPlayer, playbackTime } from "./AudioPlayer";
+import { Dialog } from "./ui/Dialog";
+import { Icon } from "./ui/Icon";
 const statuses: Record<MeetingStatus, string> = {
-  draft: '草稿', uploading: '上传中', queued: '已保存 · 待转写', transcribing: '转写中',
-  generating: '生成纪要中', completed: '已完成', failed: '处理失败',
+  draft: "草稿",
+  uploading: "上传中",
+  queued: "待转写",
+  transcribing: "转写中",
+  generating: "生成纪要中",
+  completed: "已完成",
+  failed: "处理失败",
 };
-const date = (value: string) => new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
-
-export function MeetingDashboard({ userId, onLeave }: { userId: string; onLeave: () => void }) {
+const date = (value: string) =>
+  new Intl.DateTimeFormat("zh-CN", {
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(value));
+export function StatusLabel({ status }: { status: MeetingStatus }) {
+  return (
+    <span className={`status-label status-${status}`}>
+      <span aria-hidden="true" />
+      {statuses[status]}
+    </span>
+  );
+}
+function groupDate(value: string) {
+  const day = new Date(value);
+  const today = new Date();
+  day.setHours(0, 0, 0, 0);
+  today.setHours(0, 0, 0, 0);
+  if (day.getTime() === today.getTime()) return "今天";
+  today.setDate(today.getDate() - 1);
+  return day.getTime() === today.getTime() ? "昨天" : "更早";
+}
+export function MeetingDashboard({
+  userId,
+  onLeave,
+}: {
+  userId: string;
+  onLeave: () => void;
+}) {
   const client = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [title, setTitle] = useState('');
-  const [notice, setNotice] = useState('');
-  const [actionError, setActionError] = useState('');
-  const queryKey = ['meetings', userId];
+  const [title, setTitle] = useState("");
+  const [notice, setNotice] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [dialog, setDialog] = useState<"create" | "access" | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const sidebarCloseRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 760px)");
+    const update = () => {
+      if (!media.matches) setSidebarOpen(false);
+    };
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    sidebarCloseRef.current?.focus();
+    return () => menuRef.current?.focus();
+  }, [sidebarOpen]);
+  const queryKey = ["meetings", userId];
   const history = useInfiniteQuery({
-    queryKey, initialPageParam: null as string | null,
+    queryKey,
+    initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) => api.list(pageParam, signal),
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
     retry: false,
   });
   useEffect(() => {
-    if (history.error instanceof ApiError && history.error.status === 401) onLeave();
+    if (history.error instanceof ApiError && history.error.status === 401)
+      onLeave();
   }, [history.error, onLeave]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]"))
+        setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [sidebarOpen]);
   function failure(error: unknown) {
     if (error instanceof ApiError && error.status === 401) onLeave();
     else setActionError(errorMessage(error));
@@ -34,111 +113,564 @@ export function MeetingDashboard({ userId, onLeave }: { userId: string; onLeave:
   const create = useMutation({
     mutationFn: api.create,
     onSuccess: async ({ meeting }) => {
-      setTitle(''); setSelectedId(meeting.id); setNotice('会议草稿已保存。');
+      setTitle("");
+      setSelectedId(meeting.id);
+      setDialog(null);
+      setSidebarOpen(false);
+      setNotice("会议已创建。");
       await client.invalidateQueries({ queryKey });
-    }, onError: failure,
+    },
+    onError: failure,
   });
-  const leave = useMutation({ mutationFn: api.leave, onSuccess: onLeave, onError: failure });
+  const leave = useMutation({
+    mutationFn: api.leave,
+    onSuccess: onLeave,
+    onError: failure,
+  });
   function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault(); setActionError(''); setNotice(''); create.mutate(title.trim());
+    event.preventDefault();
+    setActionError("");
+    create.mutate(title.trim());
   }
   const meetings = history.data?.pages.flatMap((page) => page.meetings) ?? [];
+  const activeId = selectedId ?? meetings[0]?.id;
+  const groups = ["今天", "昨天", "更早"]
+    .map((label) => ({
+      label,
+      meetings: meetings.filter((m) => groupDate(m.createdAt) === label),
+    }))
+    .filter((group) => group.meetings.length);
+  const changed = useCallback(
+    async (message: string) => {
+      setNotice(message);
+      await client.invalidateQueries({ queryKey: ["meetings", userId] });
+    },
+    [client, userId],
+  );
   return (
     <main className="dashboard">
-      <header className="topbar"><p className="brand">MEETING ASSISTANT <span>会议空间</span></p>
-        <button className="quiet" onClick={() => { setActionError(''); leave.mutate(); }} disabled={leave.isPending}>
-          {leave.isPending ? '正在退出…' : '退出空间'}
+      {sidebarOpen && (
+        <button
+          className="sidebar-scrim"
+          aria-label="关闭会议列表"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+      <aside
+        className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}
+        aria-label="会议导航"
+        id="meeting-sidebar"
+        role={sidebarOpen ? "dialog" : undefined}
+        aria-modal={sidebarOpen || undefined}
+        onKeyDown={(event) => {
+          if (!sidebarOpen || event.key !== "Tab") return;
+          const buttons =
+            event.currentTarget.querySelectorAll<HTMLButtonElement>(
+              "button:not(:disabled)",
+            );
+          const first = buttons[0],
+            last = buttons[buttons.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last?.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first?.focus();
+          }
+        }}
+      >
+        <div className="sidebar-brand">
+          <Icon name="wave" size={27} />
+          <span>Meeting Assistant</span>
+          <button
+            className="icon-button mobile-only"
+            ref={sidebarCloseRef}
+            aria-label="收起会议列表"
+            onClick={() => setSidebarOpen(false)}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+        <button
+          className="primary new-meeting"
+          onClick={() => {
+            setActionError("");
+            setDialog("create");
+          }}
+        >
+          <Icon name="plus" />
+          新建会议
         </button>
-      </header>
-      <div className="page-heading"><div><p className="eyebrow">YOUR MEETINGS</p><h1>会议历史</h1><p className="muted">保存讨论的起点，随时回来继续。</p></div><span className="badge">访问码专属空间</span></div>
-      {actionError && <p className="error" role="alert">{actionError}</p>}
-      <p className="feedback" role="status">{notice}</p>
-      <div className="workspace">
-        <section className="panel history-panel" aria-labelledby="history-title">
-          <h2 id="history-title">我的会议</h2>
-          <form className="create-form" onSubmit={submit}>
-            <label htmlFor="meeting-title">新会议名称</label>
-            <div className="input-row"><input id="meeting-title" placeholder="例如：产品方案讨论" required maxLength={120}
-              value={title} onChange={(event) => setTitle(event.target.value)} disabled={create.isPending} />
-              <button className="primary" disabled={create.isPending || !title.trim()}>{create.isPending ? '保存中…' : '新建草稿'}</button></div>
-          </form>
-          {history.isPending && <p role="status" className="muted">正在读取会议历史…</p>}
-          {history.error && <div className="error" role="alert">{errorMessage(history.error)} <button className="quiet" onClick={() => void history.refetch()}>重试</button></div>}
-          {!history.isPending && !history.error && meetings.length === 0 && <div className="empty-state"><span className="empty-icon" aria-hidden="true">↗</span><h3>从第一场会议开始</h3><p>填写名称创建草稿，记录会保存在这里。</p></div>}
-          <ul className="meeting-list">{meetings.map((meeting) => (
-            <li key={meeting.id}><button className={`meeting-row ${selectedId === meeting.id ? 'selected' : ''}`} aria-pressed={selectedId === meeting.id}
-              onClick={() => { setSelectedId(meeting.id); setNotice(''); }}>
-              <span className="row-title">{meeting.title}</span><span className="badge">{statuses[meeting.status]}</span>
-              <span className="row-date">{date(meeting.createdAt)}</span>
-            </button></li>
-          ))}</ul>
-          {history.hasNextPage && <button className="secondary full" onClick={() => void history.fetchNextPage()} disabled={history.isFetchingNextPage}>{history.isFetchingNextPage ? '加载中…' : '加载更多会议'}</button>}
-          <button className="quiet refresh" disabled={history.isFetching} onClick={() => void history.refetch()}>刷新历史</button>
-        </section>
-        <section className="panel detail-panel" aria-label="会议详情">
-          {selectedId ? <MeetingDetail key={selectedId} id={selectedId} userId={userId} onExpired={onLeave}
-            onChanged={async (message) => { setNotice(message); await client.invalidateQueries({ queryKey }); }}
-            onDeleted={() => setSelectedId(null)} />
-            : <div className="empty-state"><p className="eyebrow">MEETING DETAILS</p><h2>选择一场会议</h2><p>在左侧查看会议，或新建一份草稿。</p></div>}
-        </section>
+        <div className="sidebar-section-title">
+          <h2>会议记录</h2>
+          <button
+            className="icon-button"
+            aria-label="刷新会议历史"
+            disabled={history.isFetching}
+            onClick={() => void history.refetch()}
+          >
+            <Icon name="refresh" size={15} />
+          </button>
+        </div>
+        <nav className="history-scroll" aria-label="我的会议">
+          {history.isPending && (
+            <p className="sidebar-hint" role="status">
+              正在读取会议…
+            </p>
+          )}
+          {history.error && (
+            <p className="error" role="alert">
+              {errorMessage(history.error)}{" "}
+              <button
+                className="text-button"
+                onClick={() => void history.refetch()}
+              >
+                重试
+              </button>
+            </p>
+          )}
+          {!history.isPending && !history.error && !meetings.length && (
+            <p className="sidebar-hint">
+              还没有会议。新建一场会议，上传或录制音频。
+            </p>
+          )}
+          {groups.map((group) => (
+            <section className="history-group" key={group.label}>
+              <h3>{group.label}</h3>
+              <ul>
+                {group.meetings.map((meeting) => (
+                  <li key={meeting.id}>
+                    <button
+                      className={`meeting-row ${activeId === meeting.id ? "selected" : ""}`}
+                      aria-current={
+                        activeId === meeting.id ? "page" : undefined
+                      }
+                      onClick={() => {
+                        setSelectedId(meeting.id);
+                        setSidebarOpen(false);
+                      }}
+                    >
+                      <span className="row-title">{meeting.title}</span>
+                      <span className="row-meta">
+                        {meeting.audio?.durationMs ? (
+                          <span>
+                            {playbackTime(meeting.audio.durationMs / 1000)}
+                          </span>
+                        ) : (
+                          <span>
+                            {new Date(meeting.createdAt).toLocaleTimeString(
+                              "zh-CN",
+                              { hour: "2-digit", minute: "2-digit" },
+                            )}
+                          </span>
+                        )}
+                        <StatusLabel status={meeting.status} />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {history.hasNextPage && (
+            <button
+              className="text-button load-history"
+              disabled={history.isFetchingNextPage}
+              onClick={() => void history.fetchNextPage()}
+            >
+              {history.isFetchingNextPage ? "加载中…" : "加载更早的会议"}
+            </button>
+          )}
+        </nav>
+        <div className="sidebar-footer">
+          <button className="quiet" onClick={() => setDialog("access")}>
+            <Icon name="key" />
+            访问码说明
+          </button>
+          <button
+            className="quiet"
+            disabled={leave.isPending}
+            onClick={() => leave.mutate()}
+          >
+            <Icon name="exit" />
+            {leave.isPending ? "正在退出…" : "退出空间"}
+          </button>
+        </div>
+      </aside>
+      <div className="meeting-workspace" inert={sidebarOpen || undefined}>
+        <div className="mobile-toolbar">
+          <button
+            className="icon-button"
+            ref={menuRef}
+            aria-label="打开会议列表"
+            aria-expanded={sidebarOpen}
+            aria-controls="meeting-sidebar"
+            onClick={() => setSidebarOpen(true)}
+          >
+            <Icon name="menu" />
+          </button>
+          <span>Meeting Assistant</span>
+          <button
+            className="icon-button"
+            aria-label="新建会议"
+            onClick={() => setDialog("create")}
+          >
+            <Icon name="plus" />
+          </button>
+        </div>
+        {actionError && dialog !== "create" && (
+          <p className="workspace-error error" role="alert">
+            {actionError}
+          </p>
+        )}
+        {activeId ? (
+          <MeetingDetail
+            key={activeId}
+            id={activeId}
+            userId={userId}
+            onExpired={onLeave}
+            onChanged={changed}
+            onDeleted={() => setSelectedId(null)}
+          />
+        ) : (
+          <div className="workspace-empty">
+            <Icon name="file" size={40} />
+            <h1>从一场讨论开始</h1>
+            <p>
+              上传会议录音，或直接录下你的下一场讨论。
+              <br />
+              转写和双语纪要会保存在这里。
+            </p>
+            <button className="primary" onClick={() => setDialog("create")}>
+              <Icon name="plus" />
+              新建会议
+            </button>
+          </div>
+        )}
       </div>
-      <p className="notice">支持访问码、会议历史、音频上传、浏览器录音与回放。支持后台转写、说话人区分和中英双语纪要。</p>
+      <div className={`toast ${notice ? "toast-visible" : ""}`} role="status">
+        {notice && (
+          <>
+            <Icon name="check" />
+            {notice}
+          </>
+        )}
+      </div>
+      {dialog === "create" && (
+        <Dialog
+          title="新建会议"
+          busy={create.isPending}
+          onClose={() => setDialog(null)}
+        >
+          <p className="muted">为这次讨论起个名字，之后可以随时修改。</p>
+          <form onSubmit={submit}>
+            <label htmlFor="meeting-title">会议名称</label>
+            <input
+              id="meeting-title"
+              autoFocus
+              required
+              maxLength={120}
+              placeholder="例如：产品方案讨论"
+              value={title}
+              disabled={create.isPending}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            {actionError && (
+              <p className="error" role="alert">
+                {actionError}
+              </p>
+            )}
+            <div className="dialog-actions">
+              <button
+                className="secondary"
+                type="button"
+                disabled={create.isPending}
+                onClick={() => setDialog(null)}
+              >
+                取消
+              </button>
+              <button
+                className="primary"
+                disabled={create.isPending || !title.trim()}
+              >
+                {create.isPending ? "创建中…" : "创建会议"}
+              </button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+      {dialog === "access" && (
+        <Dialog title="你的访问码" onClose={() => setDialog(null)}>
+          <p>在另一台设备输入相同的访问码，即可找回会议记录和录音。</p>
+          <p className="muted">
+            访问码只在空间创建时展示一次。请使用你之前保存的访问码；此处无法重新查看或找回。
+          </p>
+          <button className="primary full" onClick={() => setDialog(null)}>
+            知道了
+          </button>
+        </Dialog>
+      )}
     </main>
   );
 }
-
-function MeetingDetail({ id, userId, onExpired, onChanged, onDeleted }: {
-  id: string; userId: string; onExpired: () => void;
-  onChanged: (message: string) => Promise<void>; onDeleted: () => void;
+function MeetingDetail({
+  id,
+  userId,
+  onExpired,
+  onChanged,
+  onDeleted,
+}: {
+  id: string;
+  userId: string;
+  onExpired: () => void;
+  onChanged: (message: string) => Promise<void>;
+  onDeleted: () => void;
 }) {
   const client = useQueryClient();
-  const queryKey = ['meeting', userId, id];
-  const detail = useQuery({ queryKey, queryFn: ({ signal }) => api.detail(id, signal), retry: false, refetchInterval: query => ['transcribing','generating'].includes(query.state.data?.meeting.status ?? '') ? 5000 : false });
+  const queryKey = ["meeting", userId, id];
+  const detail = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => api.detail(id, signal),
+    retry: false,
+    refetchInterval: (q) =>
+      ["transcribing", "generating"].includes(
+        q.state.data?.meeting.status ?? "",
+      )
+        ? 5000
+        : false,
+  });
   useEffect(() => {
-    if (detail.error instanceof ApiError && detail.error.status === 401) onExpired();
+    if (detail.error instanceof ApiError && detail.error.status === 401)
+      onExpired();
   }, [detail.error, onExpired]);
   const currentStatus = detail.data?.meeting.status;
-  useEffect(() => { if (currentStatus) void client.invalidateQueries({ queryKey: ['meetings', userId] }); }, [currentStatus, client, userId]);
-  if (detail.isPending) return <p role="status">正在读取会议…</p>;
-  if (detail.error || !detail.data) return <div role="alert"><p className="error">{errorMessage(detail.error)}</p><button className="secondary" onClick={() => void detail.refetch()}>重试</button></div>;
-  return <MeetingEditor key={id} userId={userId} meeting={detail.data.meeting}
-    onExpired={onExpired} onDeleted={onDeleted} onChanged={onChanged}
-    onUpdated={(meeting) => client.setQueryData(queryKey, { meeting })} />;
+  useEffect(() => {
+    if (currentStatus)
+      void client.invalidateQueries({ queryKey: ["meetings", userId] });
+  }, [currentStatus, client, userId]);
+  if (detail.isPending)
+    return (
+      <p className="workspace-loading" role="status">
+        正在读取会议…
+      </p>
+    );
+  if (detail.error || !detail.data)
+    return (
+      <div className="workspace-empty">
+        <p className="error" role="alert">
+          {errorMessage(detail.error)}
+        </p>
+        <button className="secondary" onClick={() => void detail.refetch()}>
+          重试
+        </button>
+      </div>
+    );
+  return (
+    <MeetingEditor
+      key={id}
+      userId={userId}
+      meeting={detail.data.meeting}
+      onExpired={onExpired}
+      onDeleted={onDeleted}
+      onChanged={onChanged}
+      onUpdated={(meeting) => client.setQueryData(queryKey, { meeting })}
+    />
+  );
 }
-
-function MeetingEditor({ meeting, userId, onExpired, onChanged, onDeleted, onUpdated }: {
-  meeting: Meeting; userId: string; onExpired: () => void; onChanged: (message: string) => Promise<void>;
-  onDeleted: () => void; onUpdated: (meeting: Meeting) => void;
+function MeetingEditor({
+  meeting,
+  userId,
+  onExpired,
+  onChanged,
+  onDeleted,
+  onUpdated,
+}: {
+  meeting: Meeting;
+  userId: string;
+  onExpired: () => void;
+  onChanged: (message: string) => Promise<void>;
+  onDeleted: () => void;
+  onUpdated: (meeting: Meeting) => void;
 }) {
   const [title, setTitle] = useState(meeting.title);
+  const [renameOpen, setRenameOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [audioBusy, setAudioBusy] = useState(false);
-  function failure(error: unknown) { if (error instanceof ApiError && error.status === 401) onExpired(); }
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const seek = useCallback(async (ms: number, play = false) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.currentTime = ms / 1000;
+    if (play) await audio.play();
+  }, []);
+  function failure(error: unknown) {
+    if (error instanceof ApiError && error.status === 401) onExpired();
+  }
   const rename = useMutation({
-    mutationFn: () => api.rename(meeting.id, title.trim()), onError: failure,
-    onSuccess: async ({ meeting: updated }) => { await onChanged('会议名称已更新。'); onUpdated(updated); },
+    mutationFn: () => api.rename(meeting.id, title.trim()),
+    onError: failure,
+    onSuccess: async ({ meeting: updated }) => {
+      onUpdated(updated);
+      setRenameOpen(false);
+      await onChanged("会议名称已更新。");
+    },
   });
   const remove = useMutation({
-    mutationFn: () => api.remove(meeting.id), onError: failure,
-    onSuccess: async () => { await onChanged('会议草稿已删除。'); onDeleted(); },
+    mutationFn: () => api.remove(meeting.id),
+    onError: failure,
+    onSuccess: async () => {
+      await onChanged("会议草稿已删除。");
+      onDeleted();
+    },
   });
   const busy = rename.isPending || remove.isPending || audioBusy;
-  return <>
-    <div className="detail-heading"><p className="eyebrow">会议详情</p><span className="badge">{statuses[meeting.status]}</span></div>
-    <h2 className="detail-title">{meeting.title}</h2>
-    <dl><div><dt>创建时间</dt><dd>{date(meeting.createdAt)}</dd></div><div><dt>最近修改</dt><dd>{date(meeting.updatedAt)}</dd></div></dl>
-    <form onSubmit={(event) => { event.preventDefault(); remove.reset(); rename.mutate(); }}>
-      <label htmlFor="rename-title">会议名称</label>
-      <input id="rename-title" value={title} required maxLength={120} disabled={busy} onChange={(event) => setTitle(event.target.value)} />
-      <button className="secondary" disabled={busy || !title.trim() || title.trim() === meeting.title}>{rename.isPending ? '保存中…' : '保存名称'}</button>
-    </form>
-    {(rename.error || remove.error) && <p className="error" role="alert">{errorMessage(rename.error || remove.error)}</p>}
-    <AudioPanel meeting={meeting} userId={userId} onExpired={onExpired} onBusy={setAudioBusy}
-      onChanged={async () => { const result = await api.detail(meeting.id); onUpdated(result.meeting); await onChanged('录音状态已更新。'); }} />
-    <ProcessingPanel meeting={meeting} userId={userId} onChanged={async () => { const result = await api.detail(meeting.id); onUpdated(result.meeting); await onChanged('处理状态已更新。'); }} />
-    {meeting.status === 'draft' && <div className="delete-area">
-      {confirmDelete ? <div role="group" aria-label="确认删除会议"><p>确定删除“{meeting.title}”？删除后无法恢复。</p><div className="actions"><button className="danger" disabled={busy} onClick={() => { rename.reset(); remove.mutate(); }}>{remove.isPending ? '删除中…' : '确认删除'}</button><button className="quiet" disabled={busy} onClick={() => setConfirmDelete(false)}>取消</button></div></div>
-        : <button className="quiet danger-text" disabled={busy} onClick={() => setConfirmDelete(true)}>删除会议草稿</button>}
-    </div>}
-  </>;
+  const updated = useCallback(async () => {
+    const result = await api.detail(meeting.id);
+    onUpdated(result.meeting);
+    await onChanged("会议状态已更新。");
+  }, [meeting.id, onUpdated, onChanged]);
+  return (
+    <article className={`meeting-document ${meeting.audio ? "has-audio" : ""}`}>
+      <header className="document-header">
+        <p className="breadcrumb">
+          会议记录 <span>/</span> {meeting.title}
+        </p>
+        <div className="document-title-row">
+          <h1>{meeting.title}</h1>
+          <button
+            className="icon-button rename-button"
+            aria-label="修改会议名称"
+            disabled={busy}
+            onClick={() => {
+              setTitle(meeting.title);
+              rename.reset();
+              setRenameOpen(true);
+            }}
+          >
+            <Icon name="edit" size={19} />
+          </button>
+        </div>
+        <div className="meeting-meta">
+          <span>
+            <Icon name="calendar" size={15} />
+            {date(meeting.createdAt)}
+          </span>
+          {meeting.audio?.durationMs ? (
+            <span>
+              <Icon name="clock" size={15} />
+              {playbackTime(meeting.audio.durationMs / 1000)}
+            </span>
+          ) : null}
+          <StatusLabel status={meeting.status} />
+        </div>
+      </header>
+      <AudioPanel
+        meeting={meeting}
+        userId={userId}
+        onExpired={onExpired}
+        onBusy={setAudioBusy}
+        onChanged={updated}
+      />
+      <ProcessingPanel
+        meeting={meeting}
+        userId={userId}
+        onChanged={updated}
+        onExpired={onExpired}
+        onSeek={seek}
+      />
+      {meeting.status === "draft" && (
+        <div className="draft-footer">
+          <button
+            className="text-button danger-text"
+            disabled={busy}
+            onClick={() => {
+              remove.reset();
+              setConfirmDelete(true);
+            }}
+          >
+            删除会议草稿
+          </button>
+        </div>
+      )}
+      {meeting.audio && (
+        <AudioPlayer key={meeting.id} meeting={meeting} audioRef={audioRef} />
+      )}
+      {renameOpen && (
+        <Dialog
+          title="修改会议名称"
+          busy={rename.isPending}
+          onClose={() => setRenameOpen(false)}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              rename.mutate();
+            }}
+          >
+            <label htmlFor="rename-title">会议名称</label>
+            <input
+              id="rename-title"
+              autoFocus
+              required
+              maxLength={120}
+              value={title}
+              disabled={rename.isPending}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            {Boolean(rename.error) && (
+              <p className="error" role="alert">
+                {errorMessage(rename.error)}
+              </p>
+            )}
+            <div className="dialog-actions">
+              <button
+                type="button"
+                className="secondary"
+                disabled={rename.isPending}
+                onClick={() => setRenameOpen(false)}
+              >
+                取消
+              </button>
+              <button
+                className="primary"
+                disabled={rename.isPending || !title.trim()}
+              >
+                {rename.isPending ? "保存中…" : "保存名称"}
+              </button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+      {confirmDelete && (
+        <Dialog
+          title="删除会议草稿"
+          busy={remove.isPending}
+          onClose={() => setConfirmDelete(false)}
+        >
+          <p>确定删除“{meeting.title}”？删除后无法恢复。</p>
+          {Boolean(remove.error) && (
+            <p className="error" role="alert">
+              {errorMessage(remove.error)}
+            </p>
+          )}
+          <div className="dialog-actions">
+            <button
+              className="secondary"
+              disabled={remove.isPending}
+              onClick={() => setConfirmDelete(false)}
+            >
+              取消
+            </button>
+            <button
+              className="danger"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate()}
+            >
+              {remove.isPending ? "删除中…" : "确认删除"}
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </article>
+  );
 }

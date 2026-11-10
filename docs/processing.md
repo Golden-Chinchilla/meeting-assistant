@@ -2,7 +2,7 @@
 
 ## 用户流程
 
-保存录音后，点击“转写并生成纪要”。后台 Workflow 继续处理，浏览器每 5 秒刷新状态；关闭页面不会取消任务。转写完成即可逐段查看 Speaker 标记和起止时间，点击时间定位上方录音。纪要可以切换中文/English，空类别、未明确的负责人和期限不显示。
+保存录音后，点击“转写并生成纪要”。后台 Workflow 继续处理，浏览器每 5 秒刷新状态；关闭页面不会取消任务。转写完成即可逐段查看 Speaker 标记和起止时间，点击时间定位底部播放器中的录音。纪要与转写通过标签切换，纪要可以切换中文/English，空类别、未明确的负责人和期限不显示。
 
 当前阶段提供生成与查看；人工编辑、双向同步和整站中英文切换仍属下一阶段。说话人字母只代表声音聚类，不是姓名识别。
 
@@ -44,3 +44,5 @@ POST 返回丢失可能意味着供应商已创建任务。服务端在调用前
 官方资料：[SDK 结构化输出](https://ai-sdk.dev/docs/ai-sdk-core/generating-structured-data)、[Workflows 重试](https://developers.cloudflare.com/workflows/build/sleeping-and-retrying/)、[AssemblyAI 说话人](https://www.assemblyai.com/docs/pre-recorded-audio/label-speakers)。
 
 供应商返回终态 error 时继续处理仅重查原任务，不会自动新建另一个付费语音任务；需管理员核对后恢复/重置，或新建会议重新提交。
+
+2026-11-10：已增加“查看依据”原话面板与底部播放器联动，见 [界面说明](interface.md)。
