@@ -37,4 +37,4 @@ RUN_PAID_ACCEPTANCE=1 node scripts/test-language-meetings.mjs --production --cas
 RUN_PAID_ACCEPTANCE=1 node scripts/test-language-meetings.mjs --production --case ascend-mixed-two-speakers
 ```
 
-第二条线上测试明确提供已知人数 2；本地清单还保留了自动识别的基线，不掩盖自动多分组的结果。支持 `--case ID` 选单例。脚本复用保存在 `.local-test/language-acceptance-{local|production}.json` 的访问码及任务，不重复处理已完成会议。失败不会自动新建付费转写，须先检查错误，再显式 `--retry`。生产首次运行优先沿用原英语长录音验收空间，使同一访问码可查看多种语言样本。访问码不会打印或提交。
+第二条线上测试明确提供已知人数 2；本地清单还保留了自动识别的基线，不掩盖自动多分组的结果。支持 `--case ID` 选单例，`--upload-only` 准备录音后从页面启动；`--label context-review` 创建单独的对照会议并保留旧运行，重复同一标签会恢复原运行。对已知年龄歧义的中文样本可加 `--check-deferred-range` 检查确认项不含争议年龄范围。脚本复用保存在 `.local-test/language-acceptance-{local|production}.json` 的访问码及任务，不重复处理已完成会议。失败不会自动新建付费转写，须先检查错误，再显式 `--retry`。生产首次运行优先沿用原英语长录音验收空间，使同一访问码可查看多种语言样本。访问码不会打印或提交。

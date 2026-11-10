@@ -19,6 +19,10 @@ const origin = production
   : "http://127.0.0.1:5173";
 const option = process.argv.indexOf("--case");
 const requested = option < 0 ? null : process.argv[option + 1];
+const labelOption = process.argv.indexOf("--label");
+const runLabel = labelOption < 0 ? null : process.argv[labelOption + 1];
+if (runLabel !== null && !/^[a-z0-9-]{1,32}$/.test(runLabel ?? ""))
+  throw Error("Invalid run label");
 const fixtures = JSON.parse(
   await readFile("docs/fixtures/language-cases.json", "utf8"),
 ).filter((c) => !requested || c.id === requested);
@@ -90,12 +94,14 @@ for (const fixture of fixtures) {
     fixture.sha256,
     "Fixture changed; do not reuse an older run",
   );
-  let run = saved.cases[fixture.id];
+  const runKey = fixture.id + (runLabel ? ":" + runLabel : "");
+  const artifactId = fixture.id + (runLabel ? "-" + runLabel : "");
+  let run = saved.cases[runKey];
   if (!run) {
     const { meeting } = await api("/meetings", "POST", {
-      title: fixture.title,
+      title: fixture.title + (runLabel ? " · " + runLabel : ""),
     });
-    run = saved.cases[fixture.id] = {
+    run = saved.cases[runKey] = {
       meetingId: meeting.id,
       fingerprint,
       source: fixture.source,
@@ -277,6 +283,14 @@ for (const fixture of fixtures) {
         assert.equal(item.deadline, null);
       }
   }
+  if (process.argv.includes("--check-deferred-range"))
+    for (const category of ["decisions", "actions"])
+      for (const item of notes[category])
+        assert.doesNotMatch(
+          item.text.zh,
+          /(?:18|十八).*(?:35|45|50|三十五|四十五|五十)/,
+          "Do not confirm a disputed age range",
+        );
   const replay = await fetch(origin + "/api" + route + "/audio", {
     headers: { Cookie: cookie, Range: "bytes=0-43" },
   });
@@ -316,7 +330,7 @@ for (const fixture of fixtures) {
     verifiedAt: new Date().toISOString(),
   };
   await writeFile(
-    `.local-test/language-audio/${fixture.id}-${production ? "production" : "local"}-result.json`,
+    `.local-test/language-audio/${artifactId}-${production ? "production" : "local"}-result.json`,
     JSON.stringify(
       {
         processing,
