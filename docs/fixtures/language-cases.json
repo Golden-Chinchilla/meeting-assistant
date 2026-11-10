@@ -1,0 +1,47 @@
+[
+  {
+    "id": "alimeeting-zh",
+    "title": "中文多人验收 · AliMeeting 4分钟",
+    "file": "alimeeting-zh-240s.wav",
+    "sha256": "92294765bee85fc62a05130b33870e13c3f73b70ff88698801da1570585aac7c",
+    "durationSeconds": 240,
+    "minimumSpeakers": 2,
+    "source": "https://www.openslr.org/119/",
+    "original": "Eval_Ali/Eval_Ali_far/audio_dir/R8001_M8004_MS801.wav",
+    "transformation": "First 240 seconds, first of 8 far-field channels, PCM16 mono 16kHz",
+    "license": "CC-BY-SA-4.0"
+  },
+  {
+    "id": "ascend-mixed",
+    "title": "中英混说双人验收 · ASCEND 4分钟",
+    "file": "ascend-17-18-sports-240s.wav",
+    "sha256": "1289c6d64b0b5409fef9e6af5d2217cb846fdb449e0ee2135cd49a516ed76cd6",
+    "durationSeconds": 240.0,
+    "minimumSpeakers": 2,
+    "englishTerms": ["boys", "girls", "gym", "tennis", "badminton", "squash"],
+    "minimumEnglishTerms": 3,
+    "source": "https://huggingface.co/datasets/CAiRE/ASCEND/tree/737e9800ae31be9932ba8464c80366559bd28424",
+    "original": "ses2_spk17 + ses2_spk18, sports, original 0–240s",
+    "transformation": "Same original dialogue, annotated near-field utterances placed at original timestamps and mixed mono at 0.5 gain per speaker; unannotated background remains silent; not an original continuous file",
+    "license": "CC-BY-SA-4.0",
+    "referenceSpeakers": 2,
+    "noOperationalCommitments": true
+  },
+  {
+    "id": "ascend-mixed-two-speakers",
+    "title": "中英混说双人验收 · 已知2人",
+    "file": "ascend-17-18-sports-240s.wav",
+    "sha256": "1289c6d64b0b5409fef9e6af5d2217cb846fdb449e0ee2135cd49a516ed76cd6",
+    "durationSeconds": 240.0,
+    "minimumSpeakers": 2,
+    "englishTerms": ["boys", "girls", "gym", "tennis", "badminton", "squash"],
+    "minimumEnglishTerms": 3,
+    "source": "https://huggingface.co/datasets/CAiRE/ASCEND/tree/737e9800ae31be9932ba8464c80366559bd28424",
+    "original": "ses2_spk17 + ses2_spk18, sports, original 0–240s",
+    "transformation": "Same original dialogue, annotated near-field utterances placed at original timestamps and mixed mono at 0.5 gain per speaker; unannotated background remains silent; not an original continuous file",
+    "license": "CC-BY-SA-4.0",
+    "referenceSpeakers": 2,
+    "speakersExpected": 2,
+    "noOperationalCommitments": true
+  }
+]

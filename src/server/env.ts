@@ -1,6 +1,7 @@
 export interface Env {
   APP_ENV?: string;
   ALLOW_LOCAL_TRANSLATION?: string;
+  ALLOW_LOCAL_PROCESSING?: string;
   NOTE_TRANSLATION: Workflow<{ jobId: string }>;
   R2_ACCOUNT_ID?: string;
   R2_BUCKET_NAME?: string;

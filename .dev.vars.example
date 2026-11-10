@@ -5,6 +5,8 @@
 APP_ENV=development
 # 本地编辑会保存；开启后才会调用付费翻译。生产环境不受此开关影响。
 ALLOW_LOCAL_TRANSLATION=false
+# 本地完整 ASR/纪要收费验收（64 MiB 以内），常规自动测试必须关闭。
+ALLOW_LOCAL_PROCESSING=false
 
 # 文本纪要与双语翻译：Vercel AI Gateway
 AI_GATEWAY_API_KEY=

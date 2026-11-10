@@ -20,6 +20,8 @@ import { Icon } from "./ui/Icon";
 import { NoteControls } from "./NoteEditor";
 import { EvidenceSurface } from "./ui/EvidenceSurface";
 const failures: Record<string, string> = {
+  LOCAL_UPLOAD_FAILED: "本地测试音频发送失败，原录音已保留，可以继续处理。",
+  LOCAL_PROCESSING_DISABLED: "本地付费验收未开启，原录音已保留。",
   SUBMISSION_UNCERTAIN:
     "语音任务的提交结果不确定。请联系管理员核对，避免重复计费。",
   NO_SPEECH: "录音中未检测到可转写的语音。",
@@ -71,6 +73,7 @@ export function ProcessingPanel({
 }) {
   const client = useQueryClient();
   const [language, setLanguage] = useState<"zh" | "en">("zh");
+  const [speakersExpected, setSpeakersExpected] = useState("");
   const [tab, setTab] = useState<"notes" | "transcript">("notes");
   const [selectionOverride, setSelection] = useState<
     Selection | null | undefined
@@ -111,7 +114,14 @@ export function ProcessingPanel({
     mutationFn: () =>
       request(`/meetings/${meeting.id}/process`, {
         method: "POST",
-        body: "{}",
+        body: JSON.stringify({
+          speakersExpected:
+            state.data?.status === "failed"
+              ? state.data.speakersExpected
+              : speakersExpected
+                ? Number(speakersExpected)
+                : null,
+        }),
       }),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: key });
@@ -372,6 +382,31 @@ export function ProcessingPanel({
                   )}
                 </p>
               </div>
+              {status === "queued" && (
+                <div className="processing-speakers">
+                  <label htmlFor="speakers-expected">
+                    {t("说话人数（可选）")}
+                  </label>
+                  <select
+                    id="speakers-expected"
+                    value={speakersExpected}
+                    disabled={start.isPending}
+                    onChange={(event) =>
+                      setSpeakersExpected(event.target.value)
+                    }
+                  >
+                    <option value="">{t("自动识别")}</option>
+                    {Array.from({ length: 30 }, (_, index) => index + 1).map(
+                      (count) => (
+                        <option key={count} value={count}>
+                          {count}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                  <small>{t("仅在确定人数时设置；不确定请保留自动。")}</small>
+                </div>
+              )}
               <button
                 className="primary"
                 disabled={
@@ -584,7 +619,7 @@ export function ProcessingPanel({
               )}
             </div>
             <p className="generation-disclosure">
-              {t("编号用于区分声音，不代表真实姓名。点击时间可定位录音。")}
+              {t("自动标记可能错分；编号不代表真实姓名。点击时间可定位录音。")}
             </p>
             {!state.data?.hasTranscript && (
               <p className="muted">

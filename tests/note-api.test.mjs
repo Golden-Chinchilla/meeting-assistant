@@ -78,6 +78,14 @@ test("note edits through real Hono, local D1 and local Workflows (AI disabled)",
         language: "zh",
         content: { text: "人工修改，不丢失。", owner: null, deadline: null },
       };
+    await t.test(
+      "completed processing remains idempotent with local paid AI disabled",
+      async () => {
+        const result = await owner.call(`/meetings/${id}/process`, "POST", {});
+        assert.equal(result.status, 200);
+        assert.deepEqual(result.data, { started: false });
+      },
+    );
     await t.test("ownership, origin and payload are enforced", async () => {
       assert.equal((await stranger.call(path, "PATCH", edit)).status, 404);
       assert.equal((await stranger.call(path + "/history")).status, 404);

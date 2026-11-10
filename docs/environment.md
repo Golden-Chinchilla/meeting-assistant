@@ -20,6 +20,7 @@ Gateway 使用其托管模型计费/额度时，不需要额外配置 OPENAI_API
 | 字段 | 默认/当前值 | 说明 |
 | --- | --- | --- |
 | APP_ENV | development（本地） / production（线上） | 环境标记 |
+| ALLOW_LOCAL_PROCESSING | false（本地） | 显式开启本地短样本付费转写与纪要验收；仅开发环境，64 MiB 以下；常规测试关闭 |
 | ALLOW_LOCAL_TRANSLATION | false（本地） | 显式开启本地付费编辑翻译；自动测试保持关闭，生产无需此项 |
 | AI_GATEWAY_MODEL | openai/gpt-5.4-mini | 纪要与翻译默认模型 |
 | ASSEMBLYAI_SPEECH_MODEL | universal-3-5-pro | 转写默认模型 |

@@ -12,3 +12,7 @@ dist/
 worker-configuration.d.ts
 
 .local-test/
+
+# Optional Python fixture tools
+__pycache__/
+*.pyc

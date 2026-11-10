@@ -1743,3 +1743,25 @@ input[type="range"]::-moz-range-thumb {
   top: 24px;
   right: 32px;
 }
+.processing-speakers {
+  display: grid;
+  grid-template-columns: auto minmax(100px, 150px);
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+}
+.processing-speakers label {
+  margin: 0;
+  font-size: 13px;
+}
+.processing-speakers select {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: white;
+  color: var(--ink);
+}
+.processing-speakers small {
+  grid-column: 1/-1;
+  color: var(--muted);
+}

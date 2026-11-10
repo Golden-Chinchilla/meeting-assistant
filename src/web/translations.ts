@@ -1,5 +1,13 @@
 // Source-language keys keep UI copy readable; meeting content is never passed through this catalogue.
 export const english: Record<string, string> = {
+  "说话人数（可选）": "Speaker count (optional)",
+  自动识别: "Detect automatically",
+  "仅在确定人数时设置；不确定请保留自动。":
+    "Set only when certain. Otherwise leave automatic detection on.",
+  "本地测试音频发送失败，原录音已保留，可以继续处理。":
+    "Local test audio upload failed. The recording is kept; you can continue processing.",
+  "本地付费验收未开启，原录音已保留。":
+    "Paid local acceptance is disabled. Your recording is kept.",
   另一语言快照: "Snapshot in the other language",
   "保留原始纪要、人工保存和翻译记录，按当次操作语言展示；可展开另一语言快照。":
     "Original notes, edits, and translations are shown in the language of each operation. Expand a record to see its other-language snapshot.",
@@ -298,8 +306,8 @@ export const english: Record<string, string> = {
     "Bilingual notes will appear when processing is complete.",
   按说话人转写: "Transcript by speaker",
   段发言: "utterances",
-  "编号用于区分声音，不代表真实姓名。点击时间可定位录音。":
-    "Labels distinguish voices, not real identities. Click a timestamp to seek the recording.",
+  "自动标记可能错分；编号不代表真实姓名。点击时间可定位录音。":
+    "Automatic labels can be inaccurate and do not identify real people. Click a timestamp to seek the recording.",
   "转写完成后，所有发言会按时间顺序显示在这里。":
     "Utterances will appear here in chronological order after transcription.",
   "正在读取发言…": "Loading utterances…",

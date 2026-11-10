@@ -1,0 +1,4 @@
+# Optional offline fixture preparation only; the application remains TypeScript.
+numpy==2.5.4
+pyarrow==26.0.1
+soundfile==0.14.0
