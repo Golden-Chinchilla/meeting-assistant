@@ -13,6 +13,7 @@ import {
 } from "../audio/upload";
 import { discardRecording, recordingsFor } from "../audio/drafts";
 import { useRecorder } from "../audio/useRecorder";
+import { Icon } from "./ui/Icon";
 
 const size = (value: number) => `${(value / 1024 / 1024).toFixed(1)} MiB`;
 const duration = (value: number) =>
@@ -240,19 +241,24 @@ export function AudioPanel({
               "上传文件或直接录音。支持 MP3、PCM WAV、AAC M4A/MP4 和 WebM，最大 1 GiB。",
             )}
           </p>
-          <label htmlFor={`audio-file-${meeting.id}`}>
-            {t("选择音频文件")}
-          </label>
-          <input
-            id={`audio-file-${meeting.id}`}
-            type="file"
-            accept=".mp3,.wav,.m4a,.mp4,.webm"
-            disabled={busy}
-            onChange={(event) => {
-              void choose(event.target.files?.[0]);
-              event.target.value = "";
-            }}
-          />
+          <div className="audio-entry-actions">
+            <div className={`audio-file-control${busy ? " is-disabled" : ""}`}>
+              <label htmlFor={`audio-file-${meeting.id}`}>
+                <Icon name="upload" size={17} />
+                {t("选择音频文件")}
+              </label>
+              <input
+                id={`audio-file-${meeting.id}`}
+                type="file"
+                aria-label={t("选择音频文件")}
+                accept=".mp3,.wav,.m4a,.mp4,.webm"
+                disabled={busy}
+                onChange={(event) => {
+                  void choose(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+            </div>
           <div className="record-controls">
             {recorder.state === "recording" ? (
               <>
@@ -270,6 +276,7 @@ export function AudioPanel({
                 disabled={busy}
                 onClick={() => void recorder.start()}
               >
+                <Icon name="mic" size={17} />
                 {recorder.state === "requesting"
                   ? t("等待麦克风授权…")
                   : recorder.state === "stopping"
@@ -278,7 +285,8 @@ export function AudioPanel({
               </button>
             )}
           </div>
-          <p className="small muted">
+          </div>
+          <p className="small muted recording-hint">
             {t(
               "录音每秒暂存到当前浏览器；停止后在下方选择并上传。切换会议会停止录音并保留已暂存片段。其他设备只能访问已上传的录音。",
             )}

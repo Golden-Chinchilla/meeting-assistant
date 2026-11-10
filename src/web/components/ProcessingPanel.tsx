@@ -142,6 +142,10 @@ export function ProcessingPanel({
     retry: false,
   });
   const notes = state.data?.notes;
+  const hasTranscript = state.data?.hasTranscript === true;
+  const hasResults = Boolean(notes || hasTranscript);
+  const showTabs = Boolean(notes && hasTranscript);
+  const displayedTab = showTabs ? tab : notes ? "notes" : "transcript";
   const editable = new Map(
     state.data?.editableNotes.map((item) => [item.id, item]) ?? [],
   );
@@ -169,9 +173,10 @@ export function ProcessingPanel({
       : null;
   const selection =
     selectionOverride === undefined ? defaultSelection : selectionOverride;
+  const showEvidence = Boolean(selection && displayedTab === "notes");
   const offsets = [
     ...new Set(
-      (selection?.ids ?? [])
+      (showEvidence ? selection?.ids ?? [] : [])
         .flatMap((id) => [id - 1, id, id + 1])
         .filter((id) => id >= 0)
         .map((id) => Math.floor(id / 100) * 100),
@@ -289,12 +294,12 @@ export function ProcessingPanel({
     );
   return (
     <section
-      className={`processing-workspace ${selection ? "with-evidence" : ""}`}
+      className={`processing-workspace ${showEvidence ? "with-evidence" : ""}`}
       aria-label={t("转写与双语纪要")}
     >
       <div className="document-flow">
-        <div className="document-tabs">
-          <div
+        {(showTabs || notes) && <div className="document-tabs">
+          {showTabs && <div
             className="content-tabs"
             role="tablist"
             aria-label={t("会议内容")}
@@ -338,8 +343,8 @@ export function ProcessingPanel({
             >
               {t("转写")}
             </button>
-          </div>
-          {notes && tab === "notes" && (
+          </div>}
+          {notes && displayedTab === "notes" && (
             <div className="note-tools">
               <div
                 className="language-switch"
@@ -368,7 +373,7 @@ export function ProcessingPanel({
               </button>
             </div>
           )}
-        </div>
+        </div>}
         <div className="processing-state">
           {["queued", "failed"].includes(status) && (
             <div className="processing-callout">
@@ -387,6 +392,7 @@ export function ProcessingPanel({
                   <label htmlFor="speakers-expected">
                     {t("说话人数（可选）")}
                   </label>
+                  <div className="processing-select">
                   <select
                     id="speakers-expected"
                     value={speakersExpected}
@@ -404,6 +410,8 @@ export function ProcessingPanel({
                       ),
                     )}
                   </select>
+                  <Icon name="down" size={15} />
+                  </div>
                   <small>{t("仅在确定人数时设置；不确定请保留自动。")}</small>
                 </div>
               )}
@@ -498,11 +506,11 @@ export function ProcessingPanel({
             </button>
           )}
         </div>
-        {tab === "notes" ? (
+        {hasResults && (displayedTab === "notes" ? (
           <div
             id="notes-panel"
-            role="tabpanel"
-            aria-labelledby="notes-tab"
+            role={showTabs ? "tabpanel" : undefined}
+            aria-labelledby={showTabs ? "notes-tab" : undefined}
             className="notes-content"
           >
             {notes ? (
@@ -605,8 +613,8 @@ export function ProcessingPanel({
         ) : (
           <div
             id="transcript-panel"
-            role="tabpanel"
-            aria-labelledby="transcript-tab"
+            role={showTabs ? "tabpanel" : undefined}
+            aria-labelledby={showTabs ? "transcript-tab" : undefined}
             className="transcript-content"
           >
             <div className="transcript-heading">
@@ -681,14 +689,14 @@ export function ProcessingPanel({
               </button>
             )}
           </div>
-        )}
+        ))}
         {playError && (
           <p className="error" role="alert">
             {t(playError)}
           </p>
         )}
       </div>
-      {tab === "notes" ? (
+      {showTabs && (displayedTab === "notes" ? (
         <div
           id="transcript-panel"
           role="tabpanel"
@@ -702,8 +710,8 @@ export function ProcessingPanel({
           aria-labelledby="notes-tab"
           hidden
         />
-      )}
-      {selection && (
+      ))}
+      {showEvidence && selection && (
         <>
           <EvidenceSurface
             wide={wide}

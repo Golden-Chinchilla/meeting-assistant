@@ -7,6 +7,7 @@
 
 ## 技术与目录边界
 
+- UI 避免容器层层套边框、重复卡片和整块虚线框；优先用留白、字体层级和少量分隔线组织内容。输入控件、键盘焦点和状态反馈仍须清楚，不把未实现拖放的上传入口画成拖放区域。
 - 使用 TypeScript strict、React、Vite、Hono，线上运行于 Cloudflare Workers。
 - `src/web/` 为浏览器代码，`src/server/` 为服务端，`src/shared/` 只放可公开的 Schema 和类型。
 - D1 使用参数化 SQL，迁移放 `migrations/`；R2 保存私有原始录音，签名使用 aws4fetch。
