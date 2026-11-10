@@ -21,15 +21,21 @@
 
 可从 [ICSI](https://groups.inf.ed.ac.uk/ami/icsi/download/) 或 [AMI](https://groups.inf.ed.ac.uk/ami/corpus/) 筛选素材，本次已选定 Btr002 完整混音（88 分 38.904 秒），结果见 [验收记录](acceptance.md)。按来源许可署名。另备短的中文和中英混说样本检查语言覆盖。音频用于功能测试，不用于模型训练。
 
-## 邮件材料
+## 介绍视频
+
+用户于 2026-11-11 提供：[Loom 介绍视频](https://www.loom.com/share/39c48e2e3b564c0683897f3c291bf6cd)。链接已加入下方邮件草稿。用户已明确确认视频露脸且未超过两分钟。网页工具未读取视频内容，不额外推断画面内容或访问限制。
+
+## 邮件材料（准备状态，不代表已发送）
 
 发送至 `aidevelopment@skyvisioninsurance.com`：
 
-- [ ] 私有仓库链接及 README 直达链接
-- [ ] Cloudflare 应用 URL
-- [ ] 可查看已保存历史会议的访问码
-- [ ] 约 90 分钟原始多人音频文件或下载链接
-- [ ] 露脸且不超过 2 分钟的介绍视频（原文推荐 Loom）
+- [x] 私有仓库链接及 README 直达链接
+- [x] Cloudflare 应用 URL
+- [x] 可用评审访问码已在本机忽略的验收记录中保留，2026-11-11 独立会话验证可读 4 场会议，含已完成 ICSI 长会议；真实码仅填入私下邮件
+- [x] 约 90 分钟原始多人音频文件或下载链接
+- [x] 已收到 Loom 介绍视频链接
+- [x] 用户已确认视频露脸、时长不超过 2 分钟
+- [ ] 填写邮件署名，邀请 AIDevSkyVision 并发送提交邮件
 
 ## 评审快速体验
 
@@ -54,7 +60,7 @@ Please find my meeting assistant submission below:
 - Application: https://meeting-assistant.gaojieli2020.workers.dev/
 - Reviewer access code: <REVIEW_ACCESS_CODE — insert only in the private email>
 - Original full test recording: https://groups.inf.ed.ac.uk/ami/ICSIsignals/NXT/Btr002.interaction.wav
-- Introduction video (face visible, no more than 2 minutes): <VIDEO_URL>
+- Introduction video: https://www.loom.com/share/39c48e2e3b564c0683897f3c291bf6cd
 
 The app supports audio upload and browser recording, speaker-labeled transcripts, Chinese and English notes, bidirectional note editing, and persistent meeting history and playback across devices. The original test recording is an 88-minute 39-second multi-speaker ICSI meeting. Additional Mandarin and code-switching samples, implementation choices, and known limitations are documented in the repository.
 
@@ -63,9 +69,11 @@ The optional real-time voice assistant is not implemented. Speaker diarization a
 Best regards,
 <YOUR_NAME>
 
-发送前补齐姓名、评审访问码和视频链接，确认 `AIDevSkyVision` 能访问私有仓库。此模板不包含真实访问码，也不代表邮件已发送或仓库邀请已完成。
+视频链接已填写；发送前补齐署名和真实评审访问码、确认视频格式与可访问性，并确认 `AIDevSkyVision` 能访问私有仓库。此模板不包含真实访问码，也不代表邮件已发送或仓库邀请已完成。
 
 ## 最终发布与敏感信息检查
+
+2026-11-11：已有验收访问码通过独立会话验证，含 4 场会议和已完成长会议，验证会话已退出；未打印或写入真实码。GitHub 只读核对仍未发现 AIDevSkyVision 协作者或待接受邀请；没有发送邀请或邮件。
 
 - 当前最近发布功能代码为 `d508489`，文本模型已通过真实调用验收并切换为 GPT-6.1 Terra；发布版本 `81bfc9d8-173a-42ef-824f-dce432be0793`，云端绑定已确认。部署前类型检查、构建和 59 项测试通过。单段说话人名称覆盖、恢复原间距并优化播放图标对齐、转写跟随/暂停同步均已发布，0007 已迁移；模型仍为 Terra，旧会议不会自动重跑。
 - `.dev.vars` / `.env`、`.local-test/`、`.wrangler/`、`dist/` 和依赖目录不进入 Git；只保留无真实密钥的配置示例。
