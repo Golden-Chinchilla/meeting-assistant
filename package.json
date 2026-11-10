@@ -36,7 +36,8 @@
     "@vitejs/plugin-react": "^6.2.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.6",
-    "wrangler": "^4.158.0"
+    "wrangler": "^4.158.0",
+    "ws": "^8.22.2"
   },
   "packageManager": "pnpm@12.18.0",
   "engines": {

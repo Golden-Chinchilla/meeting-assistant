@@ -51,3 +51,7 @@ ASR（Automatic Speech Recognition）负责声音转文字；Diarization 负责�
 - [README](https://github.com/AIDevSkyVision/meeting-assistant-take-home/blob/main/README.md)
 - [Evaluation](https://github.com/AIDevSkyVision/meeting-assistant-take-home/blob/main/EVALUATION.md)
 - [Test Audio](https://github.com/AIDevSkyVision/meeting-assistant-take-home/blob/main/TEST_RECORDING.md)
+
+## 本地新增范围（未发布）
+
+用户已确认按同一会议室、单设备收音实现可选会中助手。具体交互、付费开关、测试记录及收音间隙见 [会中助手](live-assistant.md)。本轮不推送、不部署，不扩展为多方在线会议。

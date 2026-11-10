@@ -97,3 +97,7 @@ AssemblyAI 的异步长音频/说话人链路保留独立适配层，不因文�
 ## 逐条编辑与翻译
 
 编辑投影与追加历史位于 D1，原始生成结果继续保存在 R2。源文保存与版本、翻译任务在一个原子批次提交；翻译独立运行于 `note-translation` Workflow。目标语言发布必须满足当前版本与任务 ID 相符，发布后版本再次递增。细节见 [编辑说明](editing.md)。界面语言仅是浏览器偏好，不参与模型翻译。
+
+## 本地扩展：会中助手（未发布）
+
+新增同源鉴权 WebSocket 代理 AssemblyAI 流式 ASR，以 AudioWorklet 采集同一麦克风的 PCM 旁路。最终讨论和 AI 建议分别持久化 D1，经现有 AI SDK/Gateway 做问答和 TTS。0008 创建 live_sessions/live_turns/live_answers，仅应用本地。AI 播报期间禁用输入音轨，原录音保存静音间隙，避免把外放回复当参会者发言。接口、上下文边界和验证见 [会中助手](live-assistant.md)。

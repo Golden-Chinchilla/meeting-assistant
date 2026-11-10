@@ -7,6 +7,12 @@ APP_ENV=development
 ALLOW_LOCAL_TRANSLATION=false
 # 本地完整 ASR/纪要收费验收（64 MiB 以内），常规自动测试必须关闭。
 ALLOW_LOCAL_PROCESSING=false
+# 会中助手的本地付费调用；仅在需要测试实时收音、问答和语音合成时开启。
+ALLOW_LOCAL_LIVE_ASSISTANT=false
+# 生产也需显式开启；本地开发不会修改线上配置。
+LIVE_ASSISTANT_ENABLED=false
+ASSEMBLYAI_STREAMING_MODEL=universal-3-6-pro
+AI_GATEWAY_SPEECH_MODEL=openai/tts-1
 
 # 文本纪要与双语翻译：Vercel AI Gateway
 AI_GATEWAY_API_KEY=

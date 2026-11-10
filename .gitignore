@@ -12,6 +12,7 @@ dist/
 worker-configuration.d.ts
 
 .local-test/
+.playwright-cli/
 
 # Optional Python fixture tools
 __pycache__/

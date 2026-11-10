@@ -18,14 +18,18 @@ export function useRecorder(
   >("idle");
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState("");
+  const [stream, setStream] = useState<MediaStream | null>(null);
   const mounted = useRef(true);
   const ready = useRef(onReady);
   ready.current = onReady;
-  const active = useRef<{ recorder: MediaRecorder; stop: () => void } | null>(
+  const active = useRef<{ recorder: MediaRecorder; stream: MediaStream; stop: () => void } | null>(
     null,
   );
   const pending = useRef(false);
   const stop = useCallback(() => active.current?.stop(), []);
+  const setMicrophoneMuted = useCallback((muted: boolean) => {
+    active.current?.stream.getAudioTracks().forEach(track => { track.enabled = !muted; });
+  }, []);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -70,7 +74,9 @@ export function useRecorder(
         stream = synthetic.stream;
         release = synthetic.release;
       } else {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: {
+          echoCancellation: true, noiseSuppression: true, autoGainControl: true,
+        } });
       }
       if (!mounted.current) {
         stream.getTracks().forEach((track) => track.stop());
@@ -148,7 +154,7 @@ export function useRecorder(
         stream?.getTracks().forEach((track) => track.stop());
         release();
         active.current = null;
-        if (mounted.current) setState("stopping");
+        if (mounted.current) { setStream(null); setState("stopping"); }
         void queue
           .then(() =>
             finishRecording(
@@ -170,6 +176,7 @@ export function useRecorder(
       };
       active.current = {
         recorder,
+        stream,
         stop: () => {
           if (recorder.state !== "inactive") recorder.stop();
         },
@@ -180,7 +187,7 @@ export function useRecorder(
             fail(t("麦克风连接已断开，录音已停止。"));
         };
       recorder.start(1000);
-      if (mounted.current) setState("recording");
+      if (mounted.current) { setStream(stream); setState("recording"); }
       timer = setInterval(() => {
         if (mounted.current) setElapsed(Date.now() - started);
       }, 1000);
@@ -191,6 +198,7 @@ export function useRecorder(
       active.current = null;
       if (mounted.current) {
         setState("idle");
+        setStream(null);
         setError(
           failure instanceof DOMException && failure.name === "NotAllowedError"
             ? t("麦克风权限被拒绝，请在浏览器设置中允许后重试。")
@@ -203,5 +211,5 @@ export function useRecorder(
       pending.current = false;
     }
   }
-  return { state, elapsed, error, start, stop };
+  return { state, elapsed, error, stream, setMicrophoneMuted, start, stop };
 }

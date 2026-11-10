@@ -14,6 +14,7 @@ import {
 import { discardRecording, recordingsFor } from "../audio/drafts";
 import { useRecorder } from "../audio/useRecorder";
 import { Icon } from "./ui/Icon";
+import { LiveAssistant } from './LiveAssistant';
 
 const size = (value: number) => `${(value / 1024 / 1024).toFixed(1)} MiB`;
 const duration = (value: number) =>
@@ -455,6 +456,7 @@ export function AudioPanel({
           )}
         </>
       )}
+      <LiveAssistant meetingId={meeting.id} stream={recorder.stream} muteMicrophone={recorder.setMicrophoneMuted} onExpired={onExpired} />
       {error && (
         <p className="error" role="alert">
           {t(error)}

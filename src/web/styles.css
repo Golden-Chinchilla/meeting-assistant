@@ -1074,6 +1074,34 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /* Existing upload, recovery and recording controls remain available. */
+.live-assistant { margin-top: 16px; border-top: 1px solid var(--line, #dce3e7); padding-top: 12px; }
+.live-assistant > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; width: fit-content; font-weight: 600; }
+.live-assistant > summary::before { content: '›'; font-size: 18px; width: 10px; }
+.live-assistant[open] > summary::before { transform: rotate(90deg); }
+.live-assistant-body { padding-top: 8px; }
+.live-assistant-body > p { margin: 8px 0; }
+.live-assistant h4 { margin: 12px 0 6px; font-size: 13px; }
+.live-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 10px 0; }
+.live-toolbar label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 400; }
+.live-toolbar input[type=checkbox] { width: 15px; height: 15px; margin: 0; }
+.live-heard { margin: 12px 0; }
+.live-turns { max-height: 136px; overflow-y: auto; padding-left: 10px; border-left: 2px solid #d6e1e6; }
+.live-turns p { margin: 0 0 5px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.live-question { margin-top: 12px; }
+.live-question > label { font-size: 13px; }
+.live-question-controls { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.live-question-controls input { flex: 1; min-width: 0; }
+.live-question-controls button { flex-shrink: 0; white-space: nowrap; }
+.live-assistant .live-notice { padding: 8px 10px; background: #eaf3f5; color: #286471; font-size: 13px; }
+.live-answers { max-height: 420px; overflow-y: auto; }
+.live-answers article { padding: 10px 0; border-bottom: 1px solid #e6ebee; }
+.live-answers article:last-child { border-bottom: 0; }
+.live-answer-question { font-size: 13px; font-weight: 600; margin: 0 0 5px; }
+.live-answer-text { font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 5px; }
+@media (max-width: 640px) {
+  .live-question-controls { flex-wrap: wrap; }
+  .live-question-controls input { flex-basis: 100%; }
+}
 .audio-panel {
   margin: 0 38px;
 }

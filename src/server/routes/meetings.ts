@@ -8,6 +8,7 @@ import { audioRoutes } from './audio';
 import { speakerRoutes } from "./speakers";
 import { noteRoutes } from './notes';
 import { processingRoutes } from './processing';
+import { liveRoutes } from './live';
 
 export interface Row {
   id: string; title: string; status: MeetingStatus;
@@ -77,6 +78,15 @@ meetingRoutes.delete('/:id', async (c) => {
   const deleted = await c.env.DB.prepare("DELETE FROM meetings WHERE id = ? AND user_id = ? AND status = 'draft' AND audio_key IS NULL AND NOT EXISTS (SELECT 1 FROM audio_uploads WHERE meeting_id = meetings.id) RETURNING id")
     .bind(row.id, c.get('userId')).first();
   if (!deleted) throw new HTTPException(409);
+  // Live replies may exist even when the original meeting audio was never uploaded.
+  c.executionCtx.waitUntil((async () => {
+    let cursor: string | undefined;
+    do {
+      const list = await c.env.RECORDINGS.list({ prefix: `meetings/${row.id}/live/`, limit: 1000, cursor });
+      if (list.objects.length) await c.env.RECORDINGS.delete(list.objects.map(object => object.key));
+      cursor = list.truncated ? list.cursor : undefined;
+    } while (cursor);
+  })());
   return c.body(null, 204);
 });
 
@@ -87,3 +97,4 @@ meetingRoutes.route('/', processingRoutes);
 meetingRoutes.route('/', noteRoutes);
 
 meetingRoutes.route('/', speakerRoutes);
+meetingRoutes.route('/', liveRoutes);
