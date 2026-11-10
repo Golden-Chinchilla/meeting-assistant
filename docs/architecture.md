@@ -15,7 +15,7 @@
 | 任务 | Workflows | 持久化步骤、等待和失败重试 |
 | ASR | AssemblyAI universal-3-5-pro | 官方支持普通话、英语、中英切换；异步录音处理 |
 | 说话人 | AssemblyAI speaker_labels | 同一转写任务获取说话人和发言区间 |
-| 纪要/翻译 | OpenAI gpt-5.4-mini，经 AI SDK 适配 | 长上下文与结构化输出；统一双语生成和条目翻译 |
+| 纪要/翻译 | OpenAI gpt-6.1-terra，经 AI SDK/Gateway（本地已切换、线上待发布） | 长上下文与结构化输出；统一双语生成和条目翻译 |
 
 模型名通过服务端配置管理，已完成真实调用；语音分组和部分混说识别仍有限制，不能以供应商能力声明代替验收。
 
@@ -73,7 +73,7 @@ R2 保持私有。浏览器与转写服务仅获取限定对象与期限的签�
 - [Workflows](https://developers.cloudflare.com/workflows/)
 - [R2 签名 URL](https://developers.cloudflare.com/r2/api/s3/presigned-urls/)
 - [AssemblyAI 模型](https://www.assemblyai.com/docs/pre-recorded-audio/select-the-speech-model)
-- [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
+- [GPT-6.1 Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra)
 
 ## 模型接入层调整（2026-11-10）
 

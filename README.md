@@ -54,14 +54,15 @@ pnpm preview
 - 存储：D1 保存业务数据，R2 保存原始录音。
 - 后台任务：Cloudflare Workflows。
 - 语音：AssemblyAI Universal-3.5 Pro + Speaker Diarization。
-- 纪要与翻译：OpenAI GPT-5.4 mini，经 Vercel AI SDK 统一接口，经 AI Gateway。
+- 纪要与翻译：OpenAI GPT-6.1 Terra（本地已切换，线上待发布），经 Vercel AI SDK 统一接口，经 AI Gateway。
 
 前端使用 TanStack Query 管理服务端数据，字体使用 Fontsource 自托管的 IBM Plex Sans 与 Noto Sans SC。模型经 AI SDK/Gateway 接入。安装版本以 `pnpm-lock.yaml` 为准。
 
-选型理由：AssemblyAI 在同一个异步任务中提供长录音转写、说话人分组与时间信息，便于保存任务 ID 和失败恢复。GPT-5.4 mini 用于双语结构化纪要、决策/行动核查和逐条翻译；AI SDK 统一调用接口，Gateway 集中管理服务端模型配置。真实中文和混说效果与限制见 [语言验收](docs/language-acceptance.md)，切换模型仍需重新验证。
+选型理由：AssemblyAI 在同一个异步任务中提供长录音转写、说话人分组与时间信息，便于保存任务 ID 和失败恢复。GPT-6.1 Terra 用于双语结构化纪要、决策/行动核查和逐条翻译；AI SDK 统一调用接口，Gateway 集中管理服务端模型配置。真实中文和混说效果与限制见 [语言验收](docs/language-acceptance.md)，切换模型仍需重新验证。
 
 ## 完成范围与取舍
 
+- 本地已通过真实文本验收并改用 `openai/gpt-6.1-terra`；线上仍为上一发布版本的 mini，待明确推送部署。测试范围、费用与复现入口见 [模型切换验收](docs/processing.md)。历史音频转写和纪要不会自动重跑。
 - 已部署：访问码空间与跨设备历史、文件上传/分片恢复、网页录音暂存、私有回放、说话人转写、中英双语纪要及独立核查、双向编辑同步与历史、双语界面、说话人改名、段落定位播放、转写自动跟随和平滑回顶。
 - 已完整处理公开 ICSI 多人英语会议 **88 分 38.904 秒**，另有普通话和中英混说短样本。来源、许可、实际结果和费用记录见 [完整验收](docs/acceptance.md)。
 - 转写自动跟随、当前段高亮及后续分页加载已发布；本地类型检查、构建和 57 项测试已通过，线上实际播放/自动切段与暂停同步已验证。

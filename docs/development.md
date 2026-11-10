@@ -1,5 +1,7 @@
 # 本地开发与部署
 
+本地待发布的模型调整：文本默认与 Wrangler 配置已切换为 `openai/gpt-6.1-terra`，历史下方的 mini 配置记录保留。线上尚未切换；真实调用记录、收费复现脚本和限制见 [模型验收](processing.md)。无需新增迁移或凭据。
+
 ## 安装与运行
 
 使用 Node.js 24 LTS 和 pnpm 12。Workers compatibility date 固定为 `2026-11-01`，与已安装本地运行时兼容。在仓库根目录执行：

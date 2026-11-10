@@ -22,7 +22,7 @@ Gateway 使用其托管模型计费/额度时，不需要额外配置 OPENAI_API
 | APP_ENV | development（本地） / production（线上） | 环境标记 |
 | ALLOW_LOCAL_PROCESSING | false（本地） | 显式开启本地短样本付费转写与纪要验收；仅开发环境，64 MiB 以下；常规测试关闭 |
 | ALLOW_LOCAL_TRANSLATION | false（本地） | 显式开启本地付费编辑翻译；自动测试保持关闭，生产无需此项 |
-| AI_GATEWAY_MODEL | openai/gpt-5.4-mini | 纪要与翻译默认模型 |
+| AI_GATEWAY_MODEL | openai/gpt-6.1-terra | 纪要与翻译默认模型 |
 | ASSEMBLYAI_SPEECH_MODEL | universal-3-5-pro | 转写默认模型 |
 | R2_ACCOUNT_ID | 43c7ebd0fad24becd2be46bae1961b55 | R2 S3 endpoint 使用的账号 ID |
 | R2_BUCKET_NAME | meeting-assistant-recordings | 私有录音桶 |
@@ -41,6 +41,8 @@ APP_ENV 和 AI_GATEWAY_MODEL 已在生产 wrangler vars 中；R2_ACCOUNT_ID 和 
 - 核心需求不含语音助手，因此当前不需要额外 TTS/唤醒词密钥。若开发加分项，再确定方案。
 
 ## 本地与线上
+
+本地默认与下一次部署的 `AI_GATEWAY_MODEL` 已设为 `openai/gpt-6.1-terra`；线上尚未发布此切换，仍为原 mini。真实文本验收见 [处理文档](processing.md)。不需要新增 OpenAI Key，继续使用已有服务端 AI_GATEWAY_API_KEY。
 
 本地在已忽略的 `.dev.vars` 填值，不发到聊天，也不填进 `.dev.vars.example`。修改后重启开发服务。
 
