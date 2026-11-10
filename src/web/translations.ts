@@ -1,5 +1,11 @@
 // Source-language keys keep UI copy readable; meeting content is never passed through this catalogue.
 export const english: Record<string, string> = {
+  跟随播放: "Follow playback",
+  "正在播放发言 {v0}": "Playing utterance {v0}",
+  "已暂停在发言 {v0}": "Paused at utterance {v0}",
+  "暂停发言 {v0}": "Pause utterance {v0}",
+  点击段落开始播放: "Select an utterance to play",
+  "浏览列表时已暂停跟随，点击可恢复": "Following paused while browsing. Enable to resume.",
   修改说话人名称: "Rename speaker",
   "本场会议内所有对应标签将统一更新。清空名称可恢复原编号。": "Updates all matching labels in this meeting. Clear the name to restore the original speaker ID.",
   "请关闭后重新打开，核对最新名称。": "Close and reopen to review the latest name.",

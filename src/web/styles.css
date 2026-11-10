@@ -1949,3 +1949,12 @@ input[type="range"]::-moz-range-thumb {
 @media (min-width: 1200px) {
   .with-evidence .back-to-top { right: calc(var(--inspector-width) + 16px); }
 }
+
+.transcript-follow-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px;
+  position: sticky; top: 0; z-index: 5; padding: 8px 0; background: #fffffff5;
+  border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.follow-toggle { padding: 4px 8px; min-height: 30px; }
+.follow-toggle[aria-pressed="true"] { color: #216d7a; background: #e4f0f2; }
+.segments > li.utterance-active { background: #edf5f6; box-shadow: inset 3px 0 #427f8a; content-visibility: visible; }
+.utterance-active .transcript-time { color: #216d7a; font-weight: 600; }
+.utterance-active .speaker-name { padding-top: 3px; }

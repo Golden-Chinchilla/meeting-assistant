@@ -20,6 +20,7 @@ import { Icon } from "./ui/Icon";
 import { NoteControls } from "./NoteEditor";
 import { speakerNamesSchema } from "../../shared/speakers";
 import { SpeakerNameEditor } from "./SpeakerNameEditor";
+import { TranscriptPlayback } from "./TranscriptPlayback";
 import { BackToTop } from "./ui/BackToTop";
 import { EvidenceResizer } from "./ui/EvidenceResizer";
 import { EvidenceSurface } from "./ui/EvidenceSurface";
@@ -671,25 +672,10 @@ export function ProcessingPanel({
             )}
             {speakerNames.error && <p role="alert" className="error">{errorMessage(speakerNames.error)}
               <button className="text-button" onClick={() => void speakerNames.refetch()}>{t("重试")}</button></p>}
-            <ol className="segments">
-              {segments.map((segment) => (
-                <li key={segment.id}>
-                  <div className="speaker-name">
-                    <span className="speaker-dot" style={{ "--speaker-color": speakerColor(segment.speaker) } as import("react").CSSProperties} />
-                    <button className="speaker-rename" disabled={!names.has(segment.speaker)}
-                      title={t("修改说话人名称")} onClick={() => setRenamingSpeaker(segment.speaker)}>
-                      {speakerLabel(segment.speaker)} <Icon name="edit" size={12} />
-                    </button>
-                    <span className="segment-number">#{segment.id + 1}</span>
-                  </div>
-                  <button className="transcript-segment" onClick={() => void seek(segment.start, true)}
-                    aria-label={t("播放发言 {v0}", { v0: segment.id + 1 })} aria-describedby={`utterance-${segment.id}`}>
-                    <span className="transcript-time"><Icon name="play" size={12} />{stamp(segment.start)}</span>
-                    <span className="segment-text" id={`utterance-${segment.id}`}>{segment.text}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
+            <TranscriptPlayback segments={segments} audioRef={audioRef} onSeek={seek}
+              onRename={setRenamingSpeaker} speakerLabel={speakerLabel} canRename={speaker => names.has(speaker)}
+              hasNextPage={transcript.hasNextPage} fetchingNextPage={transcript.isFetchingNextPage}
+              pageError={transcript.isFetchNextPageError} loadNextPage={() => transcript.fetchNextPage()} />
             {transcript.hasNextPage && (
               <button
                 className="secondary load-transcript"
@@ -860,22 +846,6 @@ export function ProcessingPanel({
     </section>
   );
 }
-const speakerColors = [
-  "#59888d",
-  "#9c7759",
-  "#7f73a6",
-  "#8a9562",
-  "#a96e81",
-  "#597ba0",
-  "#a18b4f",
-];
-function speakerColor(speaker: string) {
-  return speakerColors[
-    Array.from(speaker).reduce((sum, char) => sum + char.charCodeAt(0), 0) %
-      speakerColors.length
-  ];
-}
-
 function SegmentPlayback({ source, audioRef, onSeek }: {
   source: Transcript["segments"][number];
   audioRef: RefObject<HTMLAudioElement | null>;

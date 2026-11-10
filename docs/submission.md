@@ -7,6 +7,7 @@
 - 收到作业后 2 天内提交；原文建议投入 1–2 小时，允许部分完成，但必须说明缺失和取舍。
 - 保留工具自动添加的 Git co-author attribution。
 - 已从模板创建私有仓库 `Golden-Chinchilla/meeting-assistant` 并关联本地。当前线上支持身份、会议历史、上传/录音与回放；已接入转写、说话人和双语纪要，已完成编辑同步与整站国际化，评审邀请与提交邮件尚未执行。
+- 2026-11-10 提交前只读核对：GitHub 仓库仍为 Private；`AIDevSkyVision` 既未出现在 collaborator 列表，也没有待接受的邀请。尚未发送邀请或提交邮件。
 
 ## 完整音频测试
 
@@ -29,6 +30,47 @@
 - [ ] 可查看已保存历史会议的访问码
 - [ ] 约 90 分钟原始多人音频文件或下载链接
 - [ ] 露脸且不超过 2 分钟的介绍视频（原文推荐 Loom）
+
+## 评审快速体验
+
+1. 打开 [线上应用](https://meeting-assistant.gaojieli2020.workers.dev/)，输入邮件中单独提供的评审访问码；该码应对应含验收会议的用户空间。
+2. 打开 `ICSI Btr002 · 88分钟多人会议验收`，查看中英文纪要、转写与保存的原始录音。切换纪要语言与界面语言，确认两者独立。
+3. 在纪要条目点击“查看依据”，核对原话和上下文，定位播放；在转写页点击段落播放。可修改说话人显示名，刷新后复查；清空可恢复编号。
+4. 编辑一条纪要并保存，等待另一语言同步，查看编辑历史。此操作会调用付费语言模型，且会保留人工修改。
+5. 查看中文与中英混说验收会议，对照 [已知识别限制](language-acceptance.md)；另在其他浏览器输入同一码验证历史和回放。
+
+完整原始测试音频：[ICSI Btr002 WAV](https://groups.inf.ed.ac.uk/ami/ICSIsignals/NXT/Btr002.interaction.wav)，88 分 38.904 秒，未裁剪/拼接，CC BY 4.0，ICSI / 爱丁堡大学 AMI/ICSI 分发。详见 [素材与验收](acceptance.md)。
+
+## 邮件草稿（尚未发送）
+
+主题：Meeting Assistant Take-Home Submission — <YOUR_NAME>
+
+Hello SkyVision team,
+
+Please find my meeting assistant submission below:
+
+- Private repository: https://github.com/Golden-Chinchilla/meeting-assistant
+- README: https://github.com/Golden-Chinchilla/meeting-assistant/blob/main/README.md
+- Application: https://meeting-assistant.gaojieli2020.workers.dev/
+- Reviewer access code: <REVIEW_ACCESS_CODE — insert only in the private email>
+- Original full test recording: https://groups.inf.ed.ac.uk/ami/ICSIsignals/NXT/Btr002.interaction.wav
+- Introduction video (face visible, no more than 2 minutes): <VIDEO_URL>
+
+The app supports audio upload and browser recording, speaker-labeled transcripts, Chinese and English notes, bidirectional note editing, and persistent meeting history and playback across devices. The original test recording is an 88-minute 39-second multi-speaker ICSI meeting. Additional Mandarin and code-switching samples, implementation choices, and known limitations are documented in the repository.
+
+The optional real-time voice assistant is not implemented. Speaker diarization and mixed-language transcription can contain errors, as detailed in the acceptance notes.
+
+Best regards,
+<YOUR_NAME>
+
+发送前补齐姓名、评审访问码和视频链接，确认 `AIDevSkyVision` 能访问私有仓库。此模板不包含真实访问码，也不代表邮件已发送或仓库邀请已完成。
+
+## 最终发布与敏感信息检查
+
+- 当前最近发布功能代码为 `5919862`，发布记录提交为 `25f6b74`；新增转写播放跟随仍仅在本地，交付版本需如实选择。若要包含该改动，需按约定明确授权推送部署后再进行线上复查。
+- `.dev.vars` / `.env`、`.local-test/`、`.wrangler/`、`dist/` 和依赖目录不进入 Git；只保留无真实密钥的配置示例。
+- 真实评审访问码只放私下提交邮件。不要将包含本地配置、验收凭据或数据库的整个项目目录打包发送；交付通过 Git 跟踪的源代码与公开音频下载链接。
+- 2026-11-10 本地检查：待提交及跟踪文件、304 个历史 Git blob、当前前端构建资源均未匹配到已知本地 API/R2 凭据、测试访问码或会话值；敏感目录未被跟踪，无超过 5 MiB 的待提交文件。本记录描述该次检查范围，不代替后续新增文件的复查。
 
 README 应包含配置、启动、运行、Cloudflare 部署步骤、服务与模型选择理由、完成与未完成功能、关键取舍。不得包含真实 API Key。
 
