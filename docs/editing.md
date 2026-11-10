@@ -66,3 +66,5 @@
 公开 Btr002 原测试会议中，浏览器保存中文行动项，真实后台翻译成功；独立会话读取到 v4 和五条历史（原始结果、两次保存、两次译文）。修正上下文后英文为 “B will report the navigation-bar clicking behavior and the resolution-related jumping issue.”，负责人 B、期限 null 均正确。旧译文留在历史里，不改写原始结果。
 
 同次线上检查还通过 703 段转写读取、170204972 字节私有录音 HEAD、44 字节范围回放、外站来源写入拒绝与英文错误文案。本轮未重新转写音频。
+
+最终发布代码：`8bc2d73`；Cloudflare 版本：`c16624db-8558-48de-930c-e09b50cb352b`。线上浏览器已确认历史按实际操作语言显示并提供另一语言快照，最后检查控制台无 error/warn。
