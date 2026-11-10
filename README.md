@@ -1,12 +1,14 @@
 # Meeting Assistant
 
-部署于 Cloudflare 的中英双语会议助手。支持上传或录制会议音频，形成带说话人标记的转写，并生成可编辑、自动同步的双语会议纪要。
+部署于 Cloudflare 的中英双语会议助手。支持上传或录制会议音频，形成带说话人标记的转写，并生成双语会议纪要；编辑和自动同步将在后续阶段实现。
 
-> 当前阶段：访问码、会议历史、音频上传、浏览器录音和私有回放已实现并部署。支持可恢复分片上传及浏览器录音暂存。转写、双语纪要及界面国际化尚未实现。
+> 当前阶段：访问码、会议历史、音频上传、浏览器录音和私有回放已实现并部署。支持可恢复分片上传及浏览器录音暂存。后台转写、说话人区分和双语纪要已接入；人工编辑同步与界面国际化尚未实现。
 
 ## 文档导航
 
 - [AI 协作约定](AGENTS.md)：项目边界、工程规范和验证要求。
+- [转写与双语纪要](docs/processing.md)：模型、后台任务、恢复和接口。
+- [完整录音验收](docs/acceptance.md)：公开原文件、许可和真实结果。
 - [音频来源与格式](docs/audio.md)：公开素材、输入范围与测试记录。
 - [业务背景与需求](docs/requirements.md)：用户场景、硬性要求、验收标准和非目标。
 - [技术架构](docs/architecture.md)：技术选型、数据设计、异步流程和安全边界。
@@ -46,9 +48,9 @@ pnpm preview
 - 语言：TypeScript、SQL；包管理：pnpm。
 - 前端：React、Vite；后端：Hono、Cloudflare Workers。
 - 存储：D1 保存业务数据，R2 保存原始录音。
-- 后台任务：Cloudflare Workflows（待实现）。
-- 语音：AssemblyAI Universal-3.5 Pro + Speaker Diarization（待接入）。
-- 纪要与翻译：OpenAI GPT-5.4 mini，经 Vercel AI SDK 统一接口（待接入；已确定使用 AI Gateway）。
+- 后台任务：Cloudflare Workflows。
+- 语音：AssemblyAI Universal-3.5 Pro + Speaker Diarization。
+- 纪要与翻译：OpenAI GPT-5.4 mini，经 Vercel AI SDK 统一接口，经 AI Gateway。
 
 仅安装当前骨架使用的依赖，已引入 TanStack Query 管理服务端数据，后续按功能增加国际化、样式和模型接入依赖。安装版本以 `pnpm-lock.yaml` 为准。
 
@@ -59,7 +61,7 @@ pnpm preview
 - 应用：[meeting-assistant.gaojieli2020.workers.dev](https://meeting-assistant.gaojieli2020.workers.dev)
 - 私有仓库：[Golden-Chinchilla/meeting-assistant](https://github.com/Golden-Chinchilla/meeting-assistant)（从原作业模板创建）
 - Workers：`meeting-assistant`；D1：`meeting-assistant`；R2 私有桶：`meeting-assistant-recordings`。
-- D1 已应用 0001/0002 迁移；R2 支持私有录音及签名分片上传。R2 签名凭据已配置为生产 Secrets；AI Secrets 尚未设置。
+- D1 已应用 0001/0002/0003 迁移；R2 支持私有录音及签名分片上传。R2 签名凭据已配置为生产 Secrets；AI Secrets 已配置。
 - 本地 `.dev.vars` 不提交；生产凭据使用 Workers Secrets。GitHub push 暂不触发自动部署，当前通过 `pnpm deploy` 发布。
 
 本地 D1 仍使用单独的模拟库；线上数据库 ID 已写入 `wrangler.jsonc`。配置与部署方法见 [开发说明](docs/development.md)。
@@ -89,6 +91,6 @@ pnpm preview
 - 生产使用 8 MiB R2 签名分片直传；本地使用鉴权流式接口写入模拟 R2。
 - 失败/暂停后可继续；刷新后需重选同一文件，录音则从当前浏览器的暂存列表恢复。
 - 已上传录音可跨设备访问；未上传的暂存仅在原浏览器中。
-- 当前状态“已保存 · 待转写”表示录音已保存，尚未启动 AI 处理。
+- 当前状态“已保存 · 待转写”表示录音已保存，点击“转写并生成纪要”后开始后台处理。
 
 实现、接口和验证边界详见 [音频文档](docs/audio.md)。

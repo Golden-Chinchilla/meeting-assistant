@@ -198,7 +198,7 @@ audioRoutes.delete('/:id/audio', async (c) => {
   const { row, meeting } = await current(c);
   if (!meeting.audio_key) return c.body(null, 204);
   if (!row || !['ready', 'removing'].includes(row.state) || meeting.status !== 'queued') return problem(409, '录音正在处理中，暂时无法移除。');
-  const claimed = await c.env.DB.prepare("UPDATE audio_uploads SET state = 'removing' WHERE id = ? AND state IN ('ready','removing') RETURNING id").bind(row.id).first();
+  const claimed = await c.env.DB.prepare("UPDATE audio_uploads SET state = 'removing' WHERE id = ? AND state IN ('ready','removing') AND EXISTS (SELECT 1 FROM meetings WHERE id = audio_uploads.meeting_id AND status = 'queued') RETURNING id").bind(row.id).first();
   if (!claimed) return problem(409, '录音状态已改变。');
   await c.env.RECORDINGS.delete(meeting.audio_key);
   await c.env.DB.batch([

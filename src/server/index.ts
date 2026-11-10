@@ -42,3 +42,5 @@ app.onError((error, c) => {
   return c.json({ error: { code, message: error instanceof HTTPException && /[\u4e00-\u9fff]/.test(error.message) ? error.message : message } }, status);
 });
 export default app;
+
+export { MeetingProcessingWorkflow } from './workflows/processing';

@@ -10,3 +10,5 @@ dist/
 .DS_Store
 *.tsbuildinfo
 worker-configuration.d.ts
+
+.local-test/

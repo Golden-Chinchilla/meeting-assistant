@@ -17,6 +17,7 @@
   "dependencies": {
     "@noble/hashes": "^2.4.0",
     "@tanstack/react-query": "^5.107.1",
+    "ai": "^7.0.166",
     "aws4fetch": "^1.0.20",
     "hono": "^4.13.17",
     "idb": "^8.0.4",

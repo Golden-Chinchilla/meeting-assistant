@@ -92,3 +92,13 @@ dd { margin: 0; color: #65775f; text-align: right; }
 .local-recordings button { font-size: 12px; min-height: 36px; padding: 8px 10px; }
 .selected-audio, .upload-recovery { margin: 16px 0; padding: 16px; background: #f3f5ed; border-radius: 10px; }
 .audio-panel progress { width: 100%; margin-top: 16px; accent-color: #285a46; }
+
+.processing-panel { border-top: 1px solid var(--border, #d9e2e1); margin-top: 24px; padding-top: 20px; }
+.minutes { margin-top: 24px; line-height: 1.7; }
+.minutes h4 { margin-bottom: 8px; }
+.minutes li { margin-bottom: 16px; }
+.minutes li p { margin: 4px 0; }
+.transcript { margin-top: 28px; }
+.segments { list-style: none; padding: 0; max-height: 600px; overflow-y: auto; }
+.segments li { padding: 14px 0; border-bottom: 1px solid #e5e9e8; }
+.segments p { line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }

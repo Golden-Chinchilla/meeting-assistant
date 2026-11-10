@@ -3,6 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import type { Meeting, MeetingStatus } from '../../shared/schemas';
 import { api, ApiError, errorMessage } from '../api';
 import { AudioPanel } from './AudioPanel';
+import { ProcessingPanel } from './ProcessingPanel';
 
 const statuses: Record<MeetingStatus, string> = {
   draft: '草稿', uploading: '上传中', queued: '已保存 · 待转写', transcribing: '转写中',
@@ -81,7 +82,7 @@ export function MeetingDashboard({ userId, onLeave }: { userId: string; onLeave:
             : <div className="empty-state"><p className="eyebrow">MEETING DETAILS</p><h2>选择一场会议</h2><p>在左侧查看会议，或新建一份草稿。</p></div>}
         </section>
       </div>
-      <p className="notice">支持访问码、会议历史、音频上传、浏览器录音与回放。转写和双语纪要尚未开放。</p>
+      <p className="notice">支持访问码、会议历史、音频上传、浏览器录音与回放。支持后台转写、说话人区分和中英双语纪要。</p>
     </main>
   );
 }
@@ -92,10 +93,12 @@ function MeetingDetail({ id, userId, onExpired, onChanged, onDeleted }: {
 }) {
   const client = useQueryClient();
   const queryKey = ['meeting', userId, id];
-  const detail = useQuery({ queryKey, queryFn: ({ signal }) => api.detail(id, signal), retry: false });
+  const detail = useQuery({ queryKey, queryFn: ({ signal }) => api.detail(id, signal), retry: false, refetchInterval: query => ['transcribing','generating'].includes(query.state.data?.meeting.status ?? '') ? 5000 : false });
   useEffect(() => {
     if (detail.error instanceof ApiError && detail.error.status === 401) onExpired();
   }, [detail.error, onExpired]);
+  const currentStatus = detail.data?.meeting.status;
+  useEffect(() => { if (currentStatus) void client.invalidateQueries({ queryKey: ['meetings', userId] }); }, [currentStatus, client, userId]);
   if (detail.isPending) return <p role="status">正在读取会议…</p>;
   if (detail.error || !detail.data) return <div role="alert"><p className="error">{errorMessage(detail.error)}</p><button className="secondary" onClick={() => void detail.refetch()}>重试</button></div>;
   return <MeetingEditor key={id} userId={userId} meeting={detail.data.meeting}
@@ -132,6 +135,7 @@ function MeetingEditor({ meeting, userId, onExpired, onChanged, onDeleted, onUpd
     {(rename.error || remove.error) && <p className="error" role="alert">{errorMessage(rename.error || remove.error)}</p>}
     <AudioPanel meeting={meeting} userId={userId} onExpired={onExpired} onBusy={setAudioBusy}
       onChanged={async () => { const result = await api.detail(meeting.id); onUpdated(result.meeting); await onChanged('录音状态已更新。'); }} />
+    <ProcessingPanel meeting={meeting} userId={userId} onChanged={async () => { const result = await api.detail(meeting.id); onUpdated(result.meeting); await onChanged('处理状态已更新。'); }} />
     {meeting.status === 'draft' && <div className="delete-area">
       {confirmDelete ? <div role="group" aria-label="确认删除会议"><p>确定删除“{meeting.title}”？删除后无法恢复。</p><div className="actions"><button className="danger" disabled={busy} onClick={() => { rename.reset(); remove.mutate(); }}>{remove.isPending ? '删除中…' : '确认删除'}</button><button className="quiet" disabled={busy} onClick={() => setConfirmDelete(false)}>取消</button></div></div>
         : <button className="quiet danger-text" disabled={busy} onClick={() => setConfirmDelete(true)}>删除会议草稿</button>}

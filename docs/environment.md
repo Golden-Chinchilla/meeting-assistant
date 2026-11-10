@@ -25,13 +25,13 @@ Gateway 使用其托管模型计费/额度时，不需要额外配置 OPENAI_API
 | R2_ACCOUNT_ID | 43c7ebd0fad24becd2be46bae1961b55 | R2 S3 endpoint 使用的账号 ID |
 | R2_BUCKET_NAME | meeting-assistant-recordings | 私有录音桶 |
 
-APP_ENV 和 AI_GATEWAY_MODEL 已在生产 wrangler vars 中；R2_ACCOUNT_ID 和 R2_BUCKET_NAME 也已写入生产 vars，ASSEMBLYAI_SPEECH_MODEL 在后续 AI 接入时配置。本地新增字段均已补入 `.dev.vars`，不覆盖已有值。
+APP_ENV 和 AI_GATEWAY_MODEL 已在生产 wrangler vars 中；R2_ACCOUNT_ID 和 R2_BUCKET_NAME 也已写入生产 vars，ASSEMBLYAI_SPEECH_MODEL 也已配置。本地新增字段均已补入 `.dev.vars`，不覆盖已有值。
 
 ## 已绑定资源，不作为密钥填写
 
 - DB：D1 绑定，数据库与 ID 在 wrangler.jsonc；无需 DATABASE_URL 或数据库密码。
 - RECORDINGS：R2 原生绑定；与上述签名用的 S3 凭据用途不同。
-- Workflows：后续通过 Wrangler 绑定；无需工作流 API Key。
+- MEETING_PROCESSING：已通过 Wrangler 绑定 meeting-processing Workflow；无需工作流 API Key。
 - 会话令牌和访问码由服务端随机生成并存摘要；当前不使用 JWT，无需 JWT_SECRET 或 SESSION_SECRET。
 - GitHub 和 Wrangler 已登录；本地发布无需在 .dev.vars 再填 GitHub Token 或 Cloudflare 全局 API Key。
 - 未来若接入 CI/CD，才在 CI Secrets 单独配置 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID；当前不需要。
@@ -58,4 +58,4 @@ pnpm exec wrangler secret put R2_SECRET_ACCESS_KEY
 - [AssemblyAI 快速开始](https://www.assemblyai.com/docs/pre-recorded-audio/getting-started/transcribe-an-audio-file)
 - [R2 S3 凭据](https://developers.cloudflare.com/r2/api/tokens/)
 
-2026-11-10：本地 Gateway /v1/credits 与 AssemblyAI 列表接口均返回 200（仅丢弃响应体，不输出账户内容），R2 授权和真实签名写入已通过。生产仅同步两个 R2 凭据，不同步尚未使用的 AI 凭据。本次未发起模型推理。
+2026-11-10：本地 Gateway /v1/credits 与 AssemblyAI 列表接口均返回 200（仅丢弃响应体，不输出账户内容），R2 授权和真实签名写入已通过。生产已同步四个密钥；真实语音和纪要验收见 [验收记录](acceptance.md)。

@@ -48,7 +48,7 @@ pnpm db:migrate:local
 7. 核对账号、目标环境与数据库，执行 `pnpm db:migrate:remote`。
 8. 执行 `pnpm deploy`，验证线上健康接口与前端页面。
 
-以上创建、迁移和当前阶段部署已于 2026-11-10 完成，尚未实现 Workflows 与 AI 接入。后续代码发布执行 `pnpm deploy`；新增迁移时先核对目标，再执行 `pnpm db:migrate:remote`。若迁移到其他账号，须创建该账号自己的资源并更新 account_id / database_id，不要复用本账号的 ID。
+以上创建、迁移和当前阶段部署已于 2026-11-10 完成，现已接入 Workflows、AssemblyAI 和 AI SDK/Gateway，见 [处理文档](processing.md)。后续代码发布执行 `pnpm deploy`；新增迁移时先核对目标，再执行 `pnpm db:migrate:remote`。若迁移到其他账号，须创建该账号自己的资源并更新 account_id / database_id，不要复用本账号的 ID。
 
 当前 `preview_database_id` 为保留原本地模拟库的标识；不得用于远端预览开发。开发时默认仍在本地，不启用远端绑定。
 

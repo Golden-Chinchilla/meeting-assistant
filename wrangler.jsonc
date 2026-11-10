@@ -6,6 +6,7 @@
   "vars": {
     "APP_ENV": "production",
     "AI_GATEWAY_MODEL": "openai/gpt-5.4-mini",
+    "ASSEMBLYAI_SPEECH_MODEL": "universal-3-5-pro",
     "R2_ACCOUNT_ID": "43c7ebd0fad24becd2be46bae1961b55",
     "R2_BUCKET_NAME": "meeting-assistant-recordings"
   },
@@ -24,6 +25,7 @@
     "preview_database_id": "00000000-0000-0000-0000-000000000000",
     "migrations_dir": "migrations"
   }],
+  "workflows": [{ "name": "meeting-processing", "binding": "MEETING_PROCESSING", "class_name": "MeetingProcessingWorkflow" }],
   "r2_buckets": [{
     "binding": "RECORDINGS",
     "bucket_name": "meeting-assistant-recordings"

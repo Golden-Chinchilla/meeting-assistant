@@ -3,7 +3,7 @@
 ## 阅读顺序与当前阶段
 
 开始工作前阅读 `README.md`，然后按任务查阅 `docs/requirements.md`、`docs/architecture.md`、`docs/development.md` 和 `docs/roadmap.md`。
-当前已实现并部署访问码、会话、会议历史、文件上传、录音暂存和私有回放，见 `docs/identity-history.md` 与 `docs/audio.md`；不得把计划、占位或模拟结果描述成已完成的业务功能。
+当前已实现并部署访问码、会话、会议历史、文件上传、录音暂存和私有回放，另已接入 Workflows、AssemblyAI 和 AI SDK/Gateway 生成双语纪要，见 `docs/identity-history.md`、`docs/audio.md` 与 `docs/processing.md`；不得把计划、占位或模拟结果描述成已完成的业务功能。
 
 ## 技术与目录边界
 
@@ -11,7 +11,7 @@
 - `src/web/` 为浏览器代码，`src/server/` 为服务端，`src/shared/` 只放可公开的 Schema 和类型。
 - D1 使用参数化 SQL，迁移放 `migrations/`；R2 保存私有原始录音，签名使用 aws4fetch。
 - 耗时任务使用 Cloudflare Workflows，不依赖单次浏览器请求完成整场会议。
-- 语言模型接入计划使用 Vercel AI SDK 统一接口，provider/model 选择集中在服务端；已确定使用 AI Gateway，尚未接入。API 用法按实际安装版本的文档核对。
+- 语言模型使用 Vercel AI SDK 统一接口，provider/model 选择集中在服务端；已接入 AI Gateway。API 用法按实际安装版本的文档核对。
 - AssemblyAI 异步转写保留独立适配层，保证完整长音频、说话人、时间信息和任务恢复语义。
 - 新增依赖按实际需求安装，提交 `pnpm-lock.yaml`；Node.js 24、pnpm 12。
 

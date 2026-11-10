@@ -96,12 +96,12 @@ export function AudioPanel({ meeting, userId, onChanged, onExpired, onBusy }: {
     {meeting.audio ? <>
       <p className="audio-filename">{meeting.audio.name}</p>
       <p className="small muted">{size(meeting.audio.size)}{meeting.audio.durationMs ? ` · ${duration(meeting.audio.durationMs)}` : ''} · 原始录音已保存</p>
-      <audio key={meeting.updatedAt} controls preload="metadata" src={`/api/meetings/${meeting.id}/audio`}
+      <audio id={`player-${meeting.id}`} key={meeting.id} controls preload="metadata" src={`/api/meetings/${meeting.id}/audio`}
         onError={() => setPlaybackError(true)} onLoadedMetadata={() => setPlaybackError(false)} aria-label="播放会议录音" />
       {playbackError && <p role="alert" className="error">无法播放录音，请检查会话和网络后刷新。若浏览器不支持该编码，可<a href={`/api/meetings/${meeting.id}/audio`} download={meeting.audio.name}>下载原始文件</a>使用本地播放器。</p>}
-      <p className="small muted">录音已保存，尚未启动转写和纪要生成。</p>
-      {confirmRemove ? <div className="delete-area" role="group" aria-label="确认移除录音"><p>确定移除这份录音？云端原文件将被删除，会议保留为草稿。</p><div className="actions"><button className="danger" disabled={busy} onClick={() => void action(() => audioApi.remove(meeting.id), '录音已移除。')}>确认移除录音</button><button className="quiet" disabled={busy} onClick={() => setConfirmRemove(false)}>取消</button></div></div>
-        : <button className="quiet danger-text" disabled={busy} onClick={() => setConfirmRemove(true)}>移除录音</button>}
+      <p className="small muted">录音已保存，转写进度和纪要见下方。</p>
+      {meeting.status === 'queued' && (confirmRemove ? <div className="delete-area" role="group" aria-label="确认移除录音"><p>确定移除这份录音？云端原文件将被删除，会议保留为草稿。</p><div className="actions"><button className="danger" disabled={busy} onClick={() => void action(() => audioApi.remove(meeting.id), '录音已移除。')}>确认移除录音</button><button className="quiet" disabled={busy} onClick={() => setConfirmRemove(false)}>取消</button></div></div>
+        : <button className="quiet danger-text" disabled={busy} onClick={() => setConfirmRemove(true)}>移除录音</button>)}
     </> : <>
       <p className="small muted">上传文件或直接录音。支持 MP3、PCM WAV、AAC M4A/MP4 和 WebM，最大 1 GiB。</p>
       <label htmlFor={`audio-file-${meeting.id}`}>选择音频文件</label>

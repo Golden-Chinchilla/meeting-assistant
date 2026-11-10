@@ -21,7 +21,7 @@ export function AccessScreen({ onEnter }: { onEnter: (session: Session, code?: s
         <p className="intro">用一个访问码，保存和找回你的会议。<br />无需邮箱，在另一台设备也能继续。</p>
         <div className="feature-line"><span>01</span>一个访问码，一份专属历史</div>
         <div className="feature-line"><span>02</span>会议内容，仅持码人可访问</div>
-        <p className="notice">支持会议历史、音频上传、录音与回放。转写和双语纪要将在后续开放。</p>
+        <p className="notice">支持会议历史、音频上传、录音与回放。支持后台转写与中英双语纪要。</p>
       </div>
       <section className="panel access-panel" aria-labelledby="access-title">
         <p className="eyebrow">你的会议空间</p>

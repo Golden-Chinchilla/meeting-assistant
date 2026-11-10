@@ -48,6 +48,17 @@ test('Audio lifecycle on real local D1 and R2', async t => {
    assert.equal((await other.json(`/meetings/${id}/upload`)).status,404);
    assert.equal((await other.raw(`/meetings/${id}/audio`)).status,404);
   });
+  await t.test('processing endpoints enforce ownership and never bill local fixtures',async()=>{
+   assert.equal((await other.json(`/meetings/${id}/processing`)).status,404);
+   assert.equal((await other.json(`/meetings/${id}/transcript`)).status,404);
+   assert.equal((await other.json(`/meetings/${id}/process`,'POST',{})).status,404);
+   assert.equal((await owner.json(`/meetings/${id}/process`,'POST',{})).status,503);
+   const result=await owner.json(`/meetings/${id}/processing`);
+   assert.equal(result.status,200);assert.equal(result.data.status,'draft');
+   assert.equal(result.data.notes,null);assert.equal(result.data.hasTranscript,false);
+   assert.equal((await owner.json(`/meetings/${id}/transcript`)).status,404);
+   assert.equal((await owner.json(`/meetings/${id}/transcript?offset=-1`)).status,400);
+  });
   await t.test('start is resumable and blocks premature completion/deletion',async()=>{
    const r=await begin(id,bytes);assert.equal(r.status,201);upload=r.data.upload.id;
    assert.equal((await begin(id,bytes)).data.upload.id,upload);
