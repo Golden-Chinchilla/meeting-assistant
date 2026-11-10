@@ -82,7 +82,7 @@ pnpm preview
 - 应用：[meeting-assistant.gaojieli2020.workers.dev](https://meeting-assistant.gaojieli2020.workers.dev)
 - 私有仓库：[Golden-Chinchilla/meeting-assistant](https://github.com/Golden-Chinchilla/meeting-assistant)（从原作业模板创建）
 - Workers：`meeting-assistant`；D1：`meeting-assistant`；R2 私有桶：`meeting-assistant-recordings`。
-- D1 已应用 0001–0006 迁移，包含可选说话人数提示；R2 支持私有录音及签名分片上传。R2 签名凭据已配置为生产 Secrets；AI Secrets 已配置。
+- D1 已应用 0001–0007 迁移，包含可选说话人数提示；R2 支持私有录音及签名分片上传。R2 签名凭据已配置为生产 Secrets；AI Secrets 已配置。
 - 本地 `.dev.vars` 不提交；生产凭据使用 Workers Secrets。GitHub push 暂不触发自动部署，当前通过 `pnpm deploy` 发布。
 
 本地 D1 仍使用单独的模拟库；线上数据库 ID 已写入 `wrangler.jsonc`。配置与部署方法见 [开发说明](docs/development.md)。
@@ -104,7 +104,7 @@ pnpm preview
 
 已发布：点击说话人标签可设置本场会议统一显示的姓名，清空可恢复编号；名称跨会话保存，原转写内容与编号保留。点击任一转写段落即可定位播放；纪要/转写长列表向下滚动后提供平滑回到顶部按钮。迁移 `0006_speaker_names.sql` 已应用本地与线上。
 
-本地待发布：说话人改名可选择“仅这段发言”或“所有同编号标签”，默认单段；批量更新保留单段覆盖，清空单段名重新继承整组名称。新增 `0007_segment_speaker_names.sql` 仅已应用本地，发布时先迁移线上。转写正文到分隔线间距收紧至约 9px。
+已发布：说话人改名可选择“仅这段发言”或“所有同编号标签”，默认单段；批量更新保留单段覆盖，清空单段名重新继承整组名称。迁移 `0007_segment_speaker_names.sql` 已应用本地与线上。转写正文到分隔线间距收紧至约 9px。
 
 已发布：转写列表随实际音频进度切换当前段落、播放/暂停图标和估算文字高亮，自动滚动并加载后续分页；手动滚动浏览会暂停跟随，可用“跟随播放”恢复。无新增数据库迁移。
 

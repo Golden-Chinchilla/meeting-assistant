@@ -59,7 +59,7 @@ POST 返回丢失可能意味着供应商已创建任务。服务端在调用前
 
 以下接口均验证会话及会议归属，写接口验证 Origin。
 
-本地待发布：GET `/:id/speakers` 另返回 `overrides`（segmentId/name/version）；PATCH `/:id/segments/:segmentId/speaker-name` 接收 `{name, expectedVersion}`，仅覆盖指定发言的显示名称。拒绝非法/不存在的发言及越权、过期修改，空名继承整组名称；保留原始编号，未改写旧转写 JSON。
+已发布：GET `/:id/speakers` 另返回 `overrides`（segmentId/name/version）；PATCH `/:id/segments/:segmentId/speaker-name` 接收 `{name, expectedVersion}`，仅覆盖指定发言的显示名称。拒绝非法/不存在的发言及越权、过期修改，空名继承整组名称；保留原始编号，未改写旧转写 JSON。
 
 已发布：GET `/:id/speakers` 从完整转写返回所有说话人编号、名称与版本；PATCH `/:id/speakers/:speaker` 接收 `{name, expectedVersion}`，拒绝未出现的编号和过期写入。名称只作显示映射，原始转写不改写。转写页的每段正文均为可键盘操作的播放按钮，跳到该段开始并播放整场录音（不会到段末自动暂停）；原话侧栏的“播放此段”仍按片段范围暂停。纪要和转写共享滚动超过 500px 后出现的回顶按钮，遵循系统减少动态效果偏好。
 
