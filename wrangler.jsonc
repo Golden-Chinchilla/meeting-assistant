@@ -7,6 +7,9 @@
     "APP_ENV": "production",
     "AI_GATEWAY_MODEL": "openai/gpt-6.1-terra",
     "ASSEMBLYAI_SPEECH_MODEL": "universal-3-5-pro",
+    "LIVE_ASSISTANT_ENABLED": "true",
+    "ASSEMBLYAI_STREAMING_MODEL": "universal-3-6-pro",
+    "AI_GATEWAY_SPEECH_MODEL": "openai/tts-1",
     "R2_ACCOUNT_ID": "43c7ebd0fad24becd2be46bae1961b55",
     "R2_BUCKET_NAME": "meeting-assistant-recordings"
   },
