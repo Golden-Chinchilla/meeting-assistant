@@ -1,5 +1,10 @@
 // Source-language keys keep UI copy readable; meeting content is never passed through this catalogue.
 export const english: Record<string, string> = {
+  修改范围: "Apply to",
+  "仅这段发言 {v0}": "Only utterance {v0}",
+  "所有说话人 {v0}": "All speaker {v0} labels",
+  "仅修改这段发言，不影响其他段落。清空后沿用整组名称。": "Changes only this utterance. Clear to inherit the group name.",
+  "更新同编号标签；单独修改过的段落保留自己的名称。清空后恢复原编号。": "Updates this speaker's labels, preserving individual overrides. Clear to restore the original speaker ID.",
   跟随播放: "Follow playback",
   "正在播放发言 {v0}": "Playing utterance {v0}",
   "已暂停在发言 {v0}": "Paused at utterance {v0}",

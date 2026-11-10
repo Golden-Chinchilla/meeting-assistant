@@ -155,9 +155,10 @@ export function ProcessingPanel({
     queryFn: ({ signal }) => json(`/meetings/${meeting.id}/speakers`, speakerNamesSchema, { signal }),
     retry: false,
   });
-  const [renamingSpeaker, setRenamingSpeaker] = useState<string | null>(null);
+  const [renamingSpeaker, setRenamingSpeaker] = useState<{ speaker: string; segmentId: number } | null>(null);
   const names = new Map((speakerNames.data?.speakers ?? []).map(item => [item.speaker, item]));
-  const speakerLabel = (speaker: string) => names.get(speaker)?.name || `${t("说话人")} ${speaker}`;
+  const overrides = new Map((speakerNames.data?.overrides ?? []).map(item => [item.segmentId, item]));
+  const speakerLabel = (speaker: string, segmentId: number) => overrides.get(segmentId)?.name || names.get(speaker)?.name || `${t("说话人")} ${speaker}`;
   const ownerLabel = (owner: string | null | undefined) => {
     if (!owner) return owner;
     for (const item of names.values()) {
@@ -789,8 +790,8 @@ export function ProcessingPanel({
                         }
                       />
                       <button className="speaker-rename" disabled={!names.has(source.speaker)}
-                        title={t("修改说话人名称")} onClick={() => setRenamingSpeaker(source.speaker)}>
-                        {speakerLabel(source.speaker)} <Icon name="edit" size={12} />
+                        title={t("修改说话人名称")} onClick={() => setRenamingSpeaker({ speaker: source.speaker, segmentId: source.id })}>
+                        {speakerLabel(source.speaker, source.id)} <Icon name="edit" size={12} />
                       </button>
                     </strong>
                     <button
@@ -812,7 +813,7 @@ export function ProcessingPanel({
                           >
                             {stamp(segment.start)}
                             <span>
-                              {speakerLabel(segment.speaker)}
+                              {speakerLabel(segment.speaker, segment.id)}
                             </span>
                           </button>
                           <p>{segment.text}</p>
@@ -839,8 +840,8 @@ export function ProcessingPanel({
         </>
       )}
       <BackToTop />
-      {renamingSpeaker && names.has(renamingSpeaker) && <SpeakerNameEditor
-        meetingId={meeting.id} item={names.get(renamingSpeaker)!}
+      {renamingSpeaker && names.has(renamingSpeaker.speaker) && <SpeakerNameEditor
+        meetingId={meeting.id} item={names.get(renamingSpeaker.speaker)!} segmentId={renamingSpeaker.segmentId} override={overrides.get(renamingSpeaker.segmentId)}
         onClose={() => setRenamingSpeaker(null)} onExpired={onExpired}
         onSaved={() => client.invalidateQueries({ queryKey: speakerKey })} />}
     </section>

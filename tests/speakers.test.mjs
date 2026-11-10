@@ -66,6 +66,42 @@ test("meeting speaker aliases persist across sessions without rewriting the tran
       assert.equal(page.data.segments[0].speaker, "A"); assert.equal(page.data.segments[0].text, "静态验收原话");
       assert.equal((await owner.call(`/meetings/${emptyId}/speakers`)).data.speakers.length, 0);
     });
+    await t.test("individual names persist independently of bulk names and clear back to inheritance", async () => {
+      const single = `/meetings/${id}/segments/0/speaker-name`;
+      const saved = await owner.call(single, "PATCH", { name: "  小王  ", expectedVersion: 0 });
+      assert.equal(saved.status, 200); assert.equal(saved.data.name, "小王"); assert.equal(saved.data.version, 1);
+      let state = (await device.call(path)).data;
+      assert.equal(state.overrides.length, 1); assert.equal(state.overrides[0].segmentId, 0);
+      assert.equal(state.speakers[0].name, null);
+      const bulk = await owner.call(path + "/A", "PATCH", { name: "整组名称", expectedVersion: 3 });
+      assert.equal(bulk.status, 200);
+      state = (await device.call(path)).data;
+      assert.equal(state.overrides[0].name, "小王"); assert.equal(state.speakers[0].name, "整组名称");
+      assert.equal((await device.call(single, "PATCH", { name: "旧页面", expectedVersion: 0 })).status, 409);
+      const clear = await device.call(single, "PATCH", { name: "", expectedVersion: 1 });
+      assert.equal(clear.status, 200); assert.equal(clear.data.name, null); assert.equal(clear.data.version, 2);
+      state = (await owner.call(path)).data;
+      assert.equal(state.overrides[0].name, null); assert.equal(state.speakers[0].name, "整组名称");
+      assert.equal(state.overrides.some(row => row.segmentId === 1), false);
+      const original = (await owner.call(`/meetings/${id}/transcript`)).data;
+      assert.equal(original.segments[0].speaker, "A"); assert.equal(original.segments[1].speaker, "A");
+    });
+    await t.test("individual name endpoint validates segment, input, ownership, and origin", async () => {
+      const single = `/meetings/${id}/segments/0/speaker-name`;
+      const body = { name: "x", expectedVersion: 2 };
+      assert.equal((await stranger.call(single, "PATCH", body)).status, 404);
+      assert.equal((await new Client().call(single, "PATCH", body)).status, 401);
+      assert.equal((await owner.call(single, "PATCH", body, { Origin: "https://foreign.example" })).status, 403);
+      assert.equal((await owner.call(single, "PATCH", { ...body, name: "x".repeat(81) })).status, 400);
+      assert.equal((await owner.call(single, "PATCH", { ...body, expectedVersion: -1 })).status, 400);
+      assert.equal((await owner.call(`/meetings/${id}/segments/-1/speaker-name`, "PATCH", body)).status, 400);
+      assert.equal((await owner.call(`/meetings/${id}/segments/1.5/speaker-name`, "PATCH", body)).status, 400);
+      assert.equal((await owner.call(`/meetings/${id}/segments/999/speaker-name`, "PATCH", body)).status, 404);
+      assert.equal((await owner.call(`/meetings/${emptyId}/segments/0/speaker-name`, "PATCH", body)).status, 404);
+      const later = await owner.call(`/meetings/${id}/segments/100/speaker-name`, "PATCH", { name: "后一页", expectedVersion: 0 });
+      assert.equal(later.status, 200); assert.equal(later.data.segmentId, 100);
+      assert.equal((await device.call(path)).data.overrides.find(row => row.segmentId === 100).name, "后一页");
+    });
   } finally {
     for (const id of users) { assert.match(id, /^[a-f0-9-]{36}$/); sql(`DELETE FROM users WHERE id='${id}'`); }
     wrangler("r2", "object", "delete", `meeting-assistant-recordings/${key}`, "--local");

@@ -8,8 +8,8 @@ type Segment = Transcript["segments"][number];
 export function TranscriptPlayback({ segments, audioRef, onSeek, onRename, speakerLabel, canRename,
   hasNextPage, fetchingNextPage, pageError, loadNextPage }: {
   segments: Segment[]; audioRef: RefObject<HTMLAudioElement | null>;
-  onSeek: (ms: number, play?: boolean) => Promise<void>; onRename: (speaker: string) => void;
-  speakerLabel: (speaker: string) => string; canRename: (speaker: string) => boolean;
+  onSeek: (ms: number, play?: boolean) => Promise<void>; onRename: (selection: { speaker: string; segmentId: number }) => void;
+  speakerLabel: (speaker: string, segmentId: number) => string; canRename: (speaker: string) => boolean;
   hasNextPage: boolean; fetchingNextPage: boolean; pageError: boolean; loadNextPage: () => Promise<unknown>;
 }) {
   const [playback, setPlayback] = useState({ time: 0, playing: false });
@@ -58,7 +58,7 @@ export function TranscriptPlayback({ segments, audioRef, onSeek, onRename, speak
     </div>
     <ol className="segments" ref={list}>
       {segments.map(segment => <TranscriptRow key={segment.id} segment={segment}
-        name={speakerLabel(segment.speaker)} canRename={canRename(segment.speaker)}
+        name={speakerLabel(segment.speaker, segment.id)} canRename={canRename(segment.speaker)}
         active={segment.id === current?.id} playing={segment.id === current?.id && playback.playing}
         progress={segment.id === current?.id ? Math.max(0, Math.min(1, (playback.time - segment.start) / Math.max(1, segment.end - segment.start))) : 0}
         onRename={onRename} onSeek={onSeek} audioRef={audioRef} />)}
@@ -68,7 +68,7 @@ export function TranscriptPlayback({ segments, audioRef, onSeek, onRename, speak
 const colors = ["#59888d", "#9c7759", "#7f73a6", "#8a9562", "#a96e81", "#597ba0", "#a18b4f"];
 const TranscriptRow = memo(function TranscriptRow({ segment, name, canRename, active, playing, progress, onRename, onSeek, audioRef }: {
   segment: Segment; name: string; canRename: boolean; active: boolean; playing: boolean; progress: number;
-  onRename: (speaker: string) => void; onSeek: (ms: number, play?: boolean) => Promise<void>;
+  onRename: (selection: { speaker: string; segmentId: number }) => void; onSeek: (ms: number, play?: boolean) => Promise<void>;
   audioRef: RefObject<HTMLAudioElement | null>;
 }) {
   const characters = Array.from(segment.text);
@@ -78,7 +78,7 @@ const TranscriptRow = memo(function TranscriptRow({ segment, name, canRename, ac
     <div className="speaker-name">
       <span className="speaker-dot" style={{ "--speaker-color": color } as import("react").CSSProperties} />
       <button className="speaker-rename" disabled={!canRename} title={t("修改说话人名称")}
-        onClick={() => onRename(segment.speaker)}>{name}<Icon name="edit" size={12} /></button>
+        onClick={() => onRename({ speaker: segment.speaker, segmentId: segment.id })}>{name}<Icon name="edit" size={12} /></button>
       <span className="segment-number">#{segment.id + 1}</span>
     </div>
     <button className="transcript-segment" aria-pressed={playing}

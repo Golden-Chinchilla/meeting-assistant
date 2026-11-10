@@ -19,7 +19,7 @@ export function Dialog({
     dialog
       ?.querySelector<
         HTMLInputElement | HTMLTextAreaElement
-      >("input:not([readonly]), textarea")
+      >("input:not([readonly]):not([type=radio]):not([type=checkbox]), textarea")
       ?.focus();
     return () => dialog?.close();
   }, []);
