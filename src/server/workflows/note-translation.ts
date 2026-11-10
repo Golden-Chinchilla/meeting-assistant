@@ -1,3 +1,4 @@
+import { transcriptSchema } from "../../shared/processing";
 import {
   WorkflowEntrypoint,
   type WorkflowEvent,
@@ -11,7 +12,7 @@ import {
   publishTranslation,
 } from "../services/note-store";
 import { translateNote } from "../services/note-translation";
-import { noteContentSchema } from "../../shared/notes";
+import { noteContentSchema, pairedContentSchema } from "../../shared/notes";
 export class NoteTranslationWorkflow extends WorkflowEntrypoint<
   Env,
   { jobId: string }
@@ -46,10 +47,52 @@ export class NoteTranslationWorkflow extends WorkflowEntrypoint<
           )
             .bind(id)
             .run();
+          const original = await env.DB.prepare(
+            "SELECT content_json FROM note_revisions WHERE meeting_id = ? AND item_id = ? AND event = 'generated' LIMIT 1",
+          )
+            .bind(job.meeting_id, job.item_id)
+            .first<{ content_json: string }>();
+          const reference = original
+            ? pairedContentSchema.parse(JSON.parse(original.content_json))
+            : null;
+          let citedContext = "";
+          const ids: number[] = JSON.parse(item.evidence_json);
+          if (ids.length) {
+            const recording = await env.DB.prepare(
+              "SELECT transcript_key FROM meeting_processing WHERE meeting_id = ?",
+            )
+              .bind(job.meeting_id)
+              .first<{ transcript_key: string | null }>();
+            const object = recording?.transcript_key
+              ? await env.RECORDINGS.get(recording.transcript_key)
+              : null;
+            if (object) {
+              const transcript = transcriptSchema.parse(await object.json());
+              const selected = new Set(ids);
+              citedContext = transcript.segments
+                .filter((segment) => selected.has(segment.id))
+                .map((segment) => `Speaker ${segment.speaker}: ${segment.text}`)
+                .join("\n")
+                .slice(0, 12000);
+            }
+          }
+          const target = job.source_language === "zh" ? "en" : "zh";
+          const bounded = (content: {
+            text: string;
+            owner: string | null;
+            deadline: string | null;
+          }) => ({ ...content, text: content.text.slice(0, 6000) });
           const result = await translateNote(
             env,
             noteContentSchema.parse(JSON.parse(job.source_json)),
             job.source_language,
+            reference
+              ? {
+                  source: bounded(reference[job.source_language]),
+                  target: bounded(reference[target]),
+                  citedContext,
+                }
+              : undefined,
           );
           // Persist provider result before publication. Workflow replay of the next step never calls the provider again.
           await env.DB.prepare(

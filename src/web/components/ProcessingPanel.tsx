@@ -482,7 +482,7 @@ export function ProcessingPanel({
                   </p>
                 )}
                 <section className="summary-section">
-                  <h2>{language === "zh" ? t("摘要") : "Summary"}</h2>
+                  <h2>{t("摘要")}</h2>
                   <p>{notes.summary[language]}</p>
                   {controls("summary-0")}
                 </section>
@@ -517,7 +517,7 @@ export function ProcessingPanel({
                                   ? current.owner
                                   : item.owner?.[language]) && (
                                   <span className="note-owner">
-                                    {language === "zh" ? t("负责人") : "Owner"}{" "}
+                                    {t("负责人")}{" "}
                                     {current
                                       ? current.owner
                                       : item.owner?.[language]}
@@ -527,7 +527,7 @@ export function ProcessingPanel({
                                   ? current.deadline
                                   : item.deadline?.[language]) && (
                                   <span>
-                                    {language === "zh" ? t("期限") : "Due"}{" "}
+                                    {t("期限")}{" "}
                                     {current
                                       ? current.deadline
                                       : item.deadline?.[language]}
@@ -546,11 +546,9 @@ export function ProcessingPanel({
                                   }}
                                 >
                                   <Icon name="clock" size={13} />
-                                  {language === "zh"
-                                    ? t("查看依据 {v0}处", {
-                                        v0: item.evidence.length,
-                                      })
-                                    : `Sources ${item.evidence.length}`}
+                                  {t("查看依据 {v0}处", {
+                                    v0: item.evidence.length,
+                                  })}
                                 </button>
                               </div>
                               {controls(`${category}-${index}`)}
