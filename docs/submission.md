@@ -67,7 +67,7 @@ Please find my meeting assistant submission below:
 
 The app supports audio upload and browser recording, speaker-labeled transcripts, Chinese and English notes, bidirectional note editing, and persistent meeting history and playback across devices. The original test recording is an 88-minute 39-second multi-speaker ICSI meeting. Additional Mandarin and code-switching samples, implementation choices, and known limitations are documented in the repository.
 
-The optional real-time voice assistant is not implemented. Speaker diarization and mixed-language transcription can contain errors, as detailed in the acceptance notes.
+A single-room, single-device real-time assistant is also available, with wake-phrase/button activation and text/spoken replies in the question’s language. Microphone input is muted during spoken replies. Real meeting-room and mobile-device acceptance remains pending. Speaker diarization and mixed-language transcription can contain errors, as detailed in the acceptance notes.
 
 Best regards,
 高捷利
@@ -88,3 +88,7 @@ README 应包含配置、启动、运行、Cloudflare 部署步骤、服务与�
 来源：[Submission](https://github.com/AIDevSkyVision/meeting-assistant-take-home/blob/main/SUBMISSION.md)。
 
 素材筛选、格式与记录模板参见 [音频约定](audio.md)。
+
+## 实时助手发布补充（2026-11-11）
+
+可选实时助手已推送部署，0008 已迁移，线上短音频、问答、TTS 和网页连接已核对。真实设备与会议室测试仍待用户完成。上方仓库邮件模板已更新；Gmail 中此前建立的旧草稿尚未同步此次新增功能，待用户验收后再更新，邮件仍未发送。

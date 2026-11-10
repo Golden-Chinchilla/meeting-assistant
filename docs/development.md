@@ -133,3 +133,7 @@ pnpm test:integration
 ## 会中助手本地开发
 
 先应用本地 0008 迁移，再根据 [会中助手文档](live-assistant.md) 开启 ALLOW_LOCAL_LIVE_ASSISTANT。普通 `pnpm test:integration` 要关闭此开关，避免自动测试产生费用。不要执行远端迁移、推送或部署，直到用户明确授权。
+
+## 会中助手发布记录（2026-11-11）
+
+用户后续明确授权推送部署；0008 已应用远端，生产 LIVE_ASSISTANT_ENABLED=true，模型与真实 D1 绑定已核对。发布前本地 67 项测试、类型检查和构建通过；线上真实短音频转写、问答、TTS、幂等及网页连接已验证。版本与边界见 [会中助手](live-assistant.md)。本地 ALLOW_LOCAL_LIVE_ASSISTANT 已恢复为 true 供手动体验，普通测试前关闭。

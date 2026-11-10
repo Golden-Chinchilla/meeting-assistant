@@ -6,8 +6,7 @@
 
 ## 文档导航
 
-- [会中实时助手（本地开发，未发布）](docs/live-assistant.md)：同一房间单设备收音、唤醒词/按钮、文字与语音回复。
-
+- [会中实时助手（已部署，待真机验收）](docs/live-assistant.md)：同一房间单设备收音、唤醒词/按钮、文字与语音回复。
 - [中文及混说验收](docs/language-acceptance.md)：公开样本、已修问题与识别限制。
 - [浏览器与真机验收](docs/device-acceptance.md)：Safari 实测结果、手机和麦克风操作步骤。
 - [编辑与语言切换](docs/editing.md)：原文先保存、后台翻译、版本冲突及历史。
@@ -55,7 +54,8 @@ pnpm preview
 - 前端：React、Vite；后端：Hono、Cloudflare Workers。
 - 存储：D1 保存业务数据，R2 保存原始录音。
 - 后台任务：Cloudflare Workflows。
-- 语音：AssemblyAI Universal-3.5 Pro + Speaker Diarization。
+- 会后语音：AssemblyAI Universal-3.5 Pro + Speaker Diarization；会中实时语音：Universal-3.6 Pro。
+- 助手语音回复：OpenAI TTS-1，经 Vercel AI SDK/Gateway。
 - 纪要与翻译：OpenAI GPT-6.1 Terra，经 Vercel AI SDK 统一接口，经 AI Gateway。
 
 前端使用 TanStack Query 管理服务端数据，字体使用 Fontsource 自托管的 IBM Plex Sans 与 Noto Sans SC。模型经 AI SDK/Gateway 接入。安装版本以 `pnpm-lock.yaml` 为准。
@@ -68,7 +68,7 @@ pnpm preview
 - 已部署：访问码空间与跨设备历史、文件上传/分片恢复、网页录音暂存、私有回放、说话人转写、中英双语纪要及独立核查、双向编辑同步与历史、双语界面、说话人改名、段落定位播放、转写自动跟随和平滑回顶。
 - 已完整处理公开 ICSI 多人英语会议 **88 分 38.904 秒**，另有普通话和中英混说短样本。来源、许可、实际结果和费用记录见 [完整验收](docs/acceptance.md)。
 - 转写自动跟随、当前段高亮及后续分页加载已发布；本地类型检查、构建和 57 项测试已通过，线上实际播放/自动切段与暂停同步已验证。
-- 已发布版本尚不包含：会中实时助手（本地开发版见下方）、后台任务取消、自动清理供应商数据；真实手机/电脑组合和物理麦克风权限仍未记录完整验收。参见 [真机步骤](docs/device-acceptance.md)。
+- 已发布版本尚不包含：后台任务取消、自动清理供应商数据；真实手机/电脑组合和物理麦克风权限仍未记录完整验收。参见 [真机步骤](docs/device-acceptance.md)。
 - 关键取舍：先保存录音再异步处理，上传和实时转写分开；浏览器关闭后后台处理继续，上传本身不后台运行。使用访问码代替账号体系，持码者可访问整个用户空间，访问码丢失不提供找回。
 - 说话人编号表示声音聚类，改名仅是会议内显示映射；重叠、弱声及部分混说可能错识别。纪要依据与核查有助于回听验证，不能保证事实或分类完全正确。文字播放高亮按段落时长估算，不是逐词对齐。
 - 外部 AI 接收录音或转写，未启用供应商零留存保证；录音私有存储于 R2。编辑仅修改已有纪要条目，当前不支持新增/删除条目。
@@ -84,7 +84,7 @@ pnpm preview
 - 应用：[meeting-assistant.gaojieli2020.workers.dev](https://meeting-assistant.gaojieli2020.workers.dev)
 - 私有仓库：[Golden-Chinchilla/meeting-assistant](https://github.com/Golden-Chinchilla/meeting-assistant)（从原作业模板创建）
 - Workers：`meeting-assistant`；D1：`meeting-assistant`；R2 私有桶：`meeting-assistant-recordings`。
-- D1 已应用 0001–0007 迁移，包含可选说话人数提示；R2 支持私有录音及签名分片上传。R2 签名凭据已配置为生产 Secrets；AI Secrets 已配置。
+- D1 已应用 0001–0008 迁移，包含可选说话人数提示；R2 支持私有录音及签名分片上传。R2 签名凭据已配置为生产 Secrets；AI Secrets 已配置。
 - 本地 `.dev.vars` 不提交；生产凭据使用 Workers Secrets。GitHub push 暂不触发自动部署，当前通过 `pnpm deploy` 发布。
 
 本地 D1 仍使用单独的模拟库；线上数据库 ID 已写入 `wrangler.jsonc`。配置与部署方法见 [开发说明](docs/development.md)。
@@ -130,6 +130,6 @@ pnpm preview
 
 实现、接口和验证边界详见 [音频文档](docs/audio.md)。
 
-## 本地新增：会中助手（未推送、未部署）
+## 会中助手（已部署，待真机验收）
 
-支持单房间单设备录音期间的实时讨论上下文、语音唤醒/按钮提问、文字与语音建议；复用 AssemblyAI 与 AI Gateway 凭据。0008 仅应用本地，付费开关、半双工收音间隙和实际验收范围见 [会中助手](docs/live-assistant.md)。线上版本和提交邮件仍按已发布能力描述。
+支持单房间单设备录音期间的实时讨论上下文、语音唤醒/按钮提问、文字与语音建议；复用 AssemblyAI 与 AI Gateway 凭据。0008 已应用本地和线上，线上已开启此功能并通过中英文短音频、问答、TTS 和浏览器连接检查。配置、半双工收音间隙与真实设备待验收项见 [会中助手](docs/live-assistant.md)。Gmail 旧草稿尚未同步此次功能，待用户验收后再更新。

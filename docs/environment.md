@@ -38,7 +38,7 @@ APP_ENV 和 AI_GATEWAY_MODEL 已在生产 wrangler vars 中；R2_ACCOUNT_ID 和 
 - 会话令牌和访问码由服务端随机生成并存摘要；当前不使用 JWT，无需 JWT_SECRET 或 SESSION_SECRET。
 - GitHub 和 Wrangler 已登录；本地发布无需在 .dev.vars 再填 GitHub Token 或 Cloudflare 全局 API Key。
 - 未来若接入 CI/CD，才在 CI Secrets 单独配置 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID；当前不需要。
-- 本地会中助手复用 AssemblyAI / AI Gateway 密钥，不需要新的 TTS 或唤醒词密钥；实时转写和语音合成会另行计费。
+- 会中助手复用 AssemblyAI / AI Gateway 密钥，不需要新的 TTS 或唤醒词密钥；实时转写和语音合成会另行计费。
 
 ## 本地与线上
 
@@ -65,6 +65,6 @@ pnpm exec wrangler secret put R2_SECRET_ACCESS_KEY
 
 2026-11-10：本地 Gateway /v1/credits 与 AssemblyAI 列表接口均返回 200（仅丢弃响应体，不输出账户内容），R2 授权和真实签名写入已通过。生产已同步四个密钥；真实语音和纪要验收见 [验收记录](acceptance.md)。
 
-## 会中助手（仅本地新增）
+## 会中助手
 
-`ALLOW_LOCAL_LIVE_ASSISTANT=false` 为普通测试默认值，手动开启为 true 才会产生实时 ASR/问答/TTS 费用；生产另需显式 `LIVE_ASSISTANT_ENABLED=true`，当前未修改线上配置。可选非密钥配置：`ASSEMBLYAI_STREAMING_MODEL=universal-3-6-pro`、`AI_GATEWAY_SPEECH_MODEL=openai/tts-1`。问答复用现有文本模型。参见 [会中助手](live-assistant.md)。
+`ALLOW_LOCAL_LIVE_ASSISTANT=false` 为普通测试默认值，手动开启为 true 才会产生实时 ASR/问答/TTS 费用；生产已显式配置 `LIVE_ASSISTANT_ENABLED=true` 并发布。可选非密钥配置：`ASSEMBLYAI_STREAMING_MODEL=universal-3-6-pro`、`AI_GATEWAY_SPEECH_MODEL=openai/tts-1`。问答复用现有文本模型。参见 [会中助手](live-assistant.md)。
