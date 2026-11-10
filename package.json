@@ -12,11 +12,14 @@
     "db:migrate:local": "wrangler d1 migrations apply meeting-assistant --local",
     "db:migrate:remote": "wrangler d1 migrations apply meeting-assistant --remote",
     "deploy": "pnpm build && wrangler deploy",
-    "test:integration": "node --test tests/identity-history.test.mjs"
+    "test:integration": "node --test --test-concurrency=1 tests/*.test.mjs"
   },
   "dependencies": {
+    "@noble/hashes": "^2.4.0",
     "@tanstack/react-query": "^5.107.1",
+    "aws4fetch": "^1.0.20",
     "hono": "^4.13.17",
+    "idb": "^8.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"

@@ -2,9 +2,10 @@ import { useEffect, useState, type SubmitEvent } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Meeting, MeetingStatus } from '../../shared/schemas';
 import { api, ApiError, errorMessage } from '../api';
+import { AudioPanel } from './AudioPanel';
 
 const statuses: Record<MeetingStatus, string> = {
-  draft: '草稿', uploading: '上传中', queued: '待处理', transcribing: '转写中',
+  draft: '草稿', uploading: '上传中', queued: '已保存 · 待转写', transcribing: '转写中',
   generating: '生成纪要中', completed: '已完成', failed: '处理失败',
 };
 const date = (value: string) => new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
@@ -80,7 +81,7 @@ export function MeetingDashboard({ userId, onLeave }: { userId: string; onLeave:
             : <div className="empty-state"><p className="eyebrow">MEETING DETAILS</p><h2>选择一场会议</h2><p>在左侧查看会议，或新建一份草稿。</p></div>}
         </section>
       </div>
-      <p className="notice">当前开放访问码与会议草稿管理。音频上传、录音、转写与双语纪要尚未开放。</p>
+      <p className="notice">支持访问码、会议历史、音频上传、浏览器录音与回放。转写和双语纪要尚未开放。</p>
     </main>
   );
 }
@@ -97,17 +98,18 @@ function MeetingDetail({ id, userId, onExpired, onChanged, onDeleted }: {
   }, [detail.error, onExpired]);
   if (detail.isPending) return <p role="status">正在读取会议…</p>;
   if (detail.error || !detail.data) return <div role="alert"><p className="error">{errorMessage(detail.error)}</p><button className="secondary" onClick={() => void detail.refetch()}>重试</button></div>;
-  return <MeetingEditor key={detail.data.meeting.updatedAt} meeting={detail.data.meeting}
+  return <MeetingEditor key={id} userId={userId} meeting={detail.data.meeting}
     onExpired={onExpired} onDeleted={onDeleted} onChanged={onChanged}
     onUpdated={(meeting) => client.setQueryData(queryKey, { meeting })} />;
 }
 
-function MeetingEditor({ meeting, onExpired, onChanged, onDeleted, onUpdated }: {
-  meeting: Meeting; onExpired: () => void; onChanged: (message: string) => Promise<void>;
+function MeetingEditor({ meeting, userId, onExpired, onChanged, onDeleted, onUpdated }: {
+  meeting: Meeting; userId: string; onExpired: () => void; onChanged: (message: string) => Promise<void>;
   onDeleted: () => void; onUpdated: (meeting: Meeting) => void;
 }) {
   const [title, setTitle] = useState(meeting.title);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [audioBusy, setAudioBusy] = useState(false);
   function failure(error: unknown) { if (error instanceof ApiError && error.status === 401) onExpired(); }
   const rename = useMutation({
     mutationFn: () => api.rename(meeting.id, title.trim()), onError: failure,
@@ -117,7 +119,7 @@ function MeetingEditor({ meeting, onExpired, onChanged, onDeleted, onUpdated }: 
     mutationFn: () => api.remove(meeting.id), onError: failure,
     onSuccess: async () => { await onChanged('会议草稿已删除。'); onDeleted(); },
   });
-  const busy = rename.isPending || remove.isPending;
+  const busy = rename.isPending || remove.isPending || audioBusy;
   return <>
     <div className="detail-heading"><p className="eyebrow">会议详情</p><span className="badge">{statuses[meeting.status]}</span></div>
     <h2 className="detail-title">{meeting.title}</h2>
@@ -128,7 +130,8 @@ function MeetingEditor({ meeting, onExpired, onChanged, onDeleted, onUpdated }: 
       <button className="secondary" disabled={busy || !title.trim() || title.trim() === meeting.title}>{rename.isPending ? '保存中…' : '保存名称'}</button>
     </form>
     {(rename.error || remove.error) && <p className="error" role="alert">{errorMessage(rename.error || remove.error)}</p>}
-    <div className="audio-placeholder"><h3>等待添加录音</h3><p>这是一份已保存的会议草稿。录音与纪要功能将在后续开发中开放。</p></div>
+    <AudioPanel meeting={meeting} userId={userId} onExpired={onExpired} onBusy={setAudioBusy}
+      onChanged={async () => { const result = await api.detail(meeting.id); onUpdated(result.meeting); await onChanged('录音状态已更新。'); }} />
     {meeting.status === 'draft' && <div className="delete-area">
       {confirmDelete ? <div role="group" aria-label="确认删除会议"><p>确定删除“{meeting.title}”？删除后无法恢复。</p><div className="actions"><button className="danger" disabled={busy} onClick={() => { rename.reset(); remove.mutate(); }}>{remove.isPending ? '删除中…' : '确认删除'}</button><button className="quiet" disabled={busy} onClick={() => setConfirmDelete(false)}>取消</button></div></div>
         : <button className="quiet danger-text" disabled={busy} onClick={() => setConfirmDelete(true)}>删除会议草稿</button>}

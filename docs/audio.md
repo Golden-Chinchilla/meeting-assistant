@@ -1,45 +1,88 @@
-# 音频来源、格式与验收约定
+# 音频上传、录音与回放
 
-本文为实现计划，当前尚未实现上传、录音或回放。
+当前已在本地和 Cloudflare 实现文件上传、可恢复分片、浏览器录音暂存、原始录音保存与鉴权回放。转写与纪要尚未实现，不会因为保存录音而调用 AI。
 
-## 原作业与实现范围
+## 格式与大小
 
-原作业要求支持音频文件上传与浏览器录音，未指定扩展名。以下格式是本项目拟定的第一版支持范围，需在实现后用真实文件验证转写和回放。
-
-| 输入 | 格式 / 编码 | 用途 |
+| 输入 | 容器/编码 | 场景 |
 | --- | --- | --- |
-| 上传 | MP3（MPEG audio） | 常见压缩录音 |
-| 上传 | WAV（PCM） | 公开会议数据及无损录音 |
-| 上传 | M4A（AAC） | 手机录音 |
-| 上传/录音 | WebM（Opus） | 支持该组合的浏览器录音 |
-| 上传/录音 | MP4 音频（AAC） | 支持该组合的浏览器录音；第一版仅收音频文件 |
+| 上传 | MP3 | 常见压缩录音 |
+| 上传 | WAV / PCM | 公开会议数据及无损录音 |
+| 上传/录音 | M4A 或 MP4 音频 / AAC | 手机及支持该组合的浏览器 |
+| 上传/录音 | WebM / Opus | 支持该组合的浏览器 |
 
-录音使用 `MediaRecorder.isTypeSupported()` 按能力选格式，文件名、Content-Type 与实际编码一致。扩展名不是编码保证；需校验文件大小、允许的容器/编码并处理无法解码的文件。不能仅靠 HTML accept 或客户端 MIME 判定安全性。
+单文件 44 字节至 1 GiB，文件选择时检测浏览器能否读取音频元数据并排除含视频画面的文件。时长信息用于展示，不作为模型推理依据。WebM 未写入总时长时允许时长为空；录音时长由采集计时提供。服务端在合并后检查真实对象大小与容器头，不能仅用扩展名或 Content-Type 判断。
 
-FLAC、Ogg/Opus 等可后续扩展。转写供应商支持某格式不代表所有目标浏览器均能直接回放；第一版需验证目标浏览器，必要时保留原文件并在 Cloudflare 上生成兼容播放副本，或明确缩小支持范围。不能接受上传后才永久无法播放。
+服务端当前只校验容器签名，不进行完整音频解码/编解码器鉴定；损坏音频可能通过容器检查，播放失败会提示下载原文件。四类样本已在 Chromium/线上验证，Safari/其他设备兼容性仍需验收。FLAC、Ogg 及视频提取不在当前支持范围。超长时长元数据（超过 24 小时）会被拒绝。
 
-文件大小及时长上限待上传方案实现后确定并公布，必须覆盖完整约 90 分钟测试文件。长 WAV 可超过普通单请求大小，使用 R2 分片直传，不完整加载进 Worker 内存。录音需增量保存/上传，按序重建同一原始文件。
+## 上传流程与恢复
+
+1. 在当前用户的会议详情中选择文件，浏览器先检测元数据。
+2. 点击上传时按 8 MiB 块计算整份文件的增量 SHA-256 指纹，不把完整音频读入内存。
+3. 服务端创建或恢复该会议的上传会话，R2 原生绑定创建 multipart upload。
+4. 生产后端用 aws4fetch 生成限定对象、上传 ID、分片号及 Content-Length 的 15 分钟 SigV4 URL；浏览器 XHR 直接 PUT 到 R2，并提交 ETag 回执。
+5. 本地开发仅在 localhost + APP_ENV=development 下改用鉴权 PUT 流式写入模拟 R2，不依赖云端密钥。每个入口上限为 8 MiB，不完整读取录音到 Worker 内存。
+6. D1 保存已确认分片。每个分片自动尝试最多三次；可暂停、继续。刷新后重新选择同一文件，以整份指纹、文件名和大小匹配并跳过已确认分片。
+7. 回执齐全后后端合并，确认实际大小和容器头，再写入会议音频元数据，状态显示“已保存 · 待转写”。目前没有真正的后台转写队列。
+
+完成是可重试的：R2 已完成但 D1 未写入时优先读取已生成对象；同一已保存文件的重复请求返回已有结果，不覆盖其他文件。合并中断时可重试确认保存。不同文件必须先取消旧任务，已保存录音须先移除才能替换。
+
+取消会终止 multipart 并清理会话/回执，将会议恢复为草稿；原始本地文件与暂存仍保留。尚未完成的分片也受桶默认 7 天自动终止规则兜底；当前没有单独的上传过期清扫任务，超期会话需用户取消重建。
+
+## 浏览器录音
+
+- 普通入口调用 getUserMedia，需要用户授权，必须 HTTPS 或 localhost。
+- 用 MediaRecorder.isTypeSupported 选择 WebM/Opus 或 MP4/AAC，每秒写入 IndexedDB，按当前用户和会议分组。
+- 停止后在“本地暂存录音”点击“使用此录音”，再上传保存。成功保存后删除对应暂存，避免重复占空间。
+- 刷新后可恢复已经写入浏览器的数据；关闭页面或设备错误可能丢失最后尚未写入的数据块。异常中断录音明确标记为可能不完整，用户可选择上传后回听。
+- 切换会议/退出会停止录音并保留已写入片段；尚未上传的暂存不会在其他设备出现。清理浏览器数据会删除它。
+- 读取暂存时根据位置索引只拼装当前 8 MiB 分片，不把整场录音转成内存中的 File；不能将每秒 MediaRecorder 块当作独立音频文件上传。
+- 拒绝麦克风权限、设备错误、存储配额不足有错误提示。当前未实现服务端实时接收录音。
+
+本地开发测试入口 `?syntheticMic=1` 仅在本地开发生效，用合成音源代替物理麦克风，仍运行真实 MediaRecorder 和 IndexedDB；生产构建排除此逻辑。自动验证不代表已验证用户的真实设备权限。
+
+## 私有回放与移除
+
+`GET/HEAD /api/meetings/:id/audio` 每次校验会话和归属，从 R2 流式读取。支持单段 bytes Range、后缀范围、206/416、ETag 和 If-Range。桶未开放公共访问；其他用户拿到会议 ID 也无法回放。
+
+当前仅“已保存 · 待转写”的录音允许移除；删除 R2 对象后清除元数据，保留会议草稿。移除有确认步骤。处理中的录音与不为空的会议不能直接删除；后续接入转写时需要扩展清理策略。
+
+## API
+
+以下接口均要求当前用户会话，写请求需同源 Origin；对象 key、原生 uploadId 不在普通 API 响应中暴露。
+
+| 方法与路径（前缀 /api/meetings） | 用途 |
+| --- | --- |
+| GET /:id/upload | 当前任务和已确认分片 |
+| POST /:id/upload | 创建/恢复，输入 name/size/durationMs/fingerprint |
+| POST /:id/uploads/:uploadId/parts/:part/sign | 获取该分片上传地址 |
+| PUT /:id/uploads/:uploadId/parts/:part | 仅本地开发的流式上传 |
+| POST /:id/uploads/:uploadId/parts/:part/receipt | 保存 ETag 回执 |
+| POST /:id/uploads/:uploadId/complete | 校验、合并并持久化录音 |
+| DELETE /:id/uploads/:uploadId | 取消未完成上传 |
+| GET 或 HEAD /:id/audio | 鉴权回放/读取 |
+| DELETE /:id/audio | 移除已保存且尚未处理的录音 |
+
+CORS 配置见 `config/r2-cors.json`；签名密钥在 Workers Secrets，前端只收到单个分片的短期权限，不会收到 S3 密钥。
+
+## 已完成验证（2026-11-10）
+
+- 本地 23 项身份/音频集成检查：会话隔离、输入校验、续传、取消、重复完成、Range、移除、伪造容器拒绝等。
+- 一份 90 分钟合成 PCM WAV（8 kHz 单声道，约 86.4 MB）完整通过本地分片、合并和流式下载，SHA-256 一致。这只是传输测试，不是作业要求的多人会议录音。
+- 真实云端 MP3/WAV/M4A/WebM 样本：签名 PUT、CORS、Workers 原生合并、私有回放、范围读取和字节一致性通过，脚本生成的测试录音已清理。
+- 浏览器本地：MediaRecorder 合成音录制、IndexedDB 刷新恢复、上传、回放通过；真实 WAV 文件选择与保存通过。
+- 线上真实浏览器：MP3 文件选择、XHR R2 直传、回放通过。
+- 尚未验证：用户物理麦克风授权与设备、Safari、真实 90 分钟多人会议、ASR 及双语纪要。
 
 ## 公开测试素材
 
-优先来源：[ICSI 下载页](https://groups.inf.ed.ac.uk/ami/icsi/download/)。选择单场会议，下载 Headset mix（单份混音 WAV），而不是每个说话人的独立声道。ICSI 同时提供人工转写，可用来抽查，不作为应用转写输入或伪装成模型输出。
+优先 [ICSI 下载页](https://groups.inf.ed.ac.uk/ami/icsi/download/)，选择单场多人会议的 Headset mix WAV；有人工转写可用于抽查，不能作为应用转写输入伪装成模型结果。备选 [AMI](https://groups.inf.ed.ac.uk/ami/corpus/)。两者公开发行采用 CC BY 4.0，按 [发行页](https://groups.inf.ed.ac.uk/ami/) 保留作者、来源和许可。
 
-备选：[AMI Meeting Corpus](https://groups.inf.ed.ac.uk/ami/corpus/)。两者公开发行使用 CC BY 4.0，使用时保留作者、来源与许可信息；参见 [发行页](https://groups.inf.ed.ac.uk/ami/)。
-
-尚未选定具体会议，也未下载或核实任何单场文件的时长。下载后用媒体元数据工具核实接近 90 分钟，记录实际秒数并完整测试。不能把数据集总时长当单场时长，也不通过重复或拼接短音频冒充自然长会议。
-
-英文长会议用于长流程验收；另外准备中文与中英混说短样本验证语言覆盖。
-
-## 每份测试素材记录
-
-- 会议/文件 ID、下载页面及可访问的原音频链接
-- 来源作者、许可、署名和是否做过转换
-- 实际时长、大小、容器、编码、采样率、声道数
-- 语言、预期说话人数（已知时）
-- 完整运行的会议 ID、模型、耗时、费用、失败/重试记录
-- 说话人、转写、纪要、双语同步及回放抽查结果
+尚未选定并处理真实约 90 分钟单场文件。取得素材后记录原始链接、许可、实际时长/大小/编码、会议 ID、模型、耗时和错误；英文长会议之外，另备中文与中英混说短样本。
 
 ## 参考
 
-- [AssemblyAI 支持的格式](https://support.assemblyai.com/articles/2616970375-what-audio-and-video-file-types-are-supported-by-your-api)
+- [R2 Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)
+- [aws4fetch on Workers](https://developers.cloudflare.com/r2/examples/aws/aws4fetch/)
+- [签名 URL](https://developers.cloudflare.com/r2/api/s3/presigned-urls/)
 - [MediaRecorder 格式检测](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder/isTypeSupported_static)

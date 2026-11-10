@@ -99,3 +99,17 @@ pnpm test:integration
 真实 HTTPS 冒烟检查已通过健康接口、Secure/HttpOnly Cookie、会议持久化、独立会话同码找回、草稿删除和退出。验证生成的临时用户和数据已清理。开发机本地数据库与线上数据库分离。
 
 生产 Key 后续分别通过 `pnpm exec wrangler secret put AI_GATEWAY_API_KEY` 和 `pnpm exec wrangler secret put ASSEMBLYAI_API_KEY` 交互式配置；本地填 `.dev.vars`。不要把真实 Key 放进命令参数、wrangler.jsonc、浏览器或 Git。
+
+完整凭据和非密钥字段见 [环境变量清单](environment.md)。配置示例已补全签名上传与模型字段；原有验证记录描述的是当时状态。
+
+## 音频阶段更新（2026-11-10）
+
+- 本地与远端已应用 `0002_audio_uploads.sql`，音频能力已部署。
+- R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY 已通过安全 stdin 写入 Workers Secrets；AI Key 仅保留本地，未触发推理。
+- CORS 配置见 `config/r2-cors.json`，限定项目域名与两个本地开发 origin，暴露 ETag；R2 桶保持私有。
+- 更新 CORS：`pnpm exec wrangler r2 bucket cors set meeting-assistant-recordings --file config/r2-cors.json`。
+- 上传签名使用 aws4fetch（Web Crypto），不依赖 Node SDK 的 process.version 等运行时能力。
+- `pnpm test:integration` 当前包含身份与音频共 23 项检查。执行前确保 dev 服务已稳定启动；修改配置/依赖时先停止 dev，再构建、重新启动，避免重优化期间执行测试。
+- 浏览器录音本地测试可使用 `http://127.0.0.1:5173/?syntheticMic=1`。该入口仅在本地开发有效，生成合成音并使用真实 MediaRecorder/IndexedDB；构建产物不包含测试音源逻辑。普通入口使用真实麦克风，需用户授权。
+- 90 分钟合成 PCM 只验证长文件传输，不替代作业的真实多人音频与 ASR/纪要验收。
+- `.dev.vars` 会被 Cloudflare Vite 插件复制到忽略的服务端 dist 目录以供本地预览；禁止手动上传整个 dist 作为公开静态资源。部署仅公开 dist/client，真实凭据不在前端构建中。

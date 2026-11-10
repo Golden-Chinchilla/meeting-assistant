@@ -2,7 +2,7 @@
 
 部署于 Cloudflare 的中英双语会议助手。支持上传或录制会议音频，形成带说话人标记的转写，并生成可编辑、自动同步的双语会议纪要。
 
-> 当前阶段：访问码与会议历史已实现。本地支持生成/输入访问码、会话恢复与退出，以及会议草稿创建、列表分页、详情、重命名和删除。录音、上传、转写、双语纪要尚未实现；当前身份与草稿功能已部署。
+> 当前阶段：访问码、会议历史、音频上传、浏览器录音和私有回放已实现并部署。支持可恢复分片上传及浏览器录音暂存。转写、双语纪要及界面国际化尚未实现。
 
 ## 文档导航
 
@@ -10,6 +10,7 @@
 - [音频来源与格式](docs/audio.md)：公开素材、输入范围与测试记录。
 - [业务背景与需求](docs/requirements.md)：用户场景、硬性要求、验收标准和非目标。
 - [技术架构](docs/architecture.md)：技术选型、数据设计、异步流程和安全边界。
+- [环境变量与密钥清单](docs/environment.md)：待填写凭据、默认值与线上配置方式。
 - [本地开发与部署](docs/development.md)：启动方式、Cloudflare 配置和凭据约定。
 - [访问码与会议 API](docs/identity-history.md)：身份流程、接口、边界与验证。
 - [实施计划](docs/roadmap.md)：开发顺序、阶段产物和当前进度。
@@ -29,7 +30,7 @@ pnpm dev
 打开命令输出的本地地址。访问 `/api/health` 应得到：
 
 ```json
-{"status":"ok","service":"meeting-assistant","stage":"identity-and-history"}
+{"status":"ok","service":"meeting-assistant","stage":"audio-input"}
 ```
 
 本地身份与历史功能无需 API Key、Cloudflare 登录或远程资源，需先应用本地迁移。Vite 通过 Cloudflare 插件在本地 Workers 环境运行 API，D1/R2 绑定使用本地模拟资源。
@@ -58,7 +59,7 @@ pnpm preview
 - 应用：[meeting-assistant.gaojieli2020.workers.dev](https://meeting-assistant.gaojieli2020.workers.dev)
 - 私有仓库：[Golden-Chinchilla/meeting-assistant](https://github.com/Golden-Chinchilla/meeting-assistant)（从原作业模板创建）
 - Workers：`meeting-assistant`；D1：`meeting-assistant`；R2 私有桶：`meeting-assistant-recordings`。
-- D1 已应用身份与会议迁移；R2 暂未存入业务录音。AI Secrets 尚未设置。
+- D1 已应用 0001/0002 迁移；R2 支持私有录音及签名分片上传。R2 签名凭据已配置为生产 Secrets；AI Secrets 尚未设置。
 - 本地 `.dev.vars` 不提交；生产凭据使用 Workers Secrets。GitHub push 暂不触发自动部署，当前通过 `pnpm deploy` 发布。
 
 本地 D1 仍使用单独的模拟库；线上数据库 ID 已写入 `wrangler.jsonc`。配置与部署方法见 [开发说明](docs/development.md)。
@@ -79,3 +80,15 @@ pnpm preview
 访问码只在生成时返回一次，服务端仅存摘要，不提供找回接口。页面无需输入邮箱或注册密码。当前 UI 为中文，界面国际化安排在后续阶段。
 
 本地集成验证（先启动 `pnpm dev`）：`pnpm test:integration`。检查跨会话恢复、用户隔离、分页、会话撤销/过期、输入校验、来源校验和限流；仅向本地服务发请求，测试创建的数据会按测试用户清理。
+
+## 音频功能
+
+在会议详情中选择文件上传，或点击“开始麦克风录音”。录音停止后，从“本地暂存录音”选择并上传；上传完成后可在网页回放、拖动进度或移除录音。
+
+- 支持 MP3、PCM WAV、AAC M4A/MP4 音频及 WebM，单文件上限 1 GiB。
+- 生产使用 8 MiB R2 签名分片直传；本地使用鉴权流式接口写入模拟 R2。
+- 失败/暂停后可继续；刷新后需重选同一文件，录音则从当前浏览器的暂存列表恢复。
+- 已上传录音可跨设备访问；未上传的暂存仅在原浏览器中。
+- 当前状态“已保存 · 待转写”表示录音已保存，尚未启动 AI 处理。
+
+实现、接口和验证边界详见 [音频文档](docs/audio.md)。

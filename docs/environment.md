@@ -1,0 +1,61 @@
+# 环境变量与密钥清单
+
+当前访问码/历史使用 D1 绑定，音频使用 R2。R2 签名凭据已接入并验证；AI 字段已填写且完成只读鉴权检查，尚未接入推理功能。下面列出完整核心功能配置契约。
+
+## 需要用户配置的四个凭据字段
+
+| 字段 | 用途 | 来源 |
+| --- | --- | --- |
+| AI_GATEWAY_API_KEY | 纪要和双语翻译的统一模型网关鉴权 | Vercel AI Gateway API Keys |
+| ASSEMBLYAI_API_KEY | 异步语音转写、说话人分离 | AssemblyAI Dashboard API Key |
+| R2_ACCESS_KEY_ID | 为浏览器上传及私有录音读取生成 S3 签名 | Cloudflare R2 API Tokens 返回的 Access Key ID |
+| R2_SECRET_ACCESS_KEY | 同上配套密钥 | 同一个 R2 Token 返回的 Secret Access Key |
+
+R2 凭据选 Object Read & Write，并只授权 `meeting-assistant-recordings`；不要使用全账号 Admin 权限。S3 使用返回的 Access Key ID / Secret Access Key，不是 Token value。不需要 AWS 账号。Worker 原生 R2 绑定读写本身不需要这对凭据，但本项目的 S3 签名直传方案需要，使用 aws4fetch 签名。
+
+Gateway 使用其托管模型计费/额度时，不需要额外配置 OPENAI_API_KEY。若以后使用 BYOK，则在 Gateway 配置对应提供商凭据，不能拿 OpenAI Key 直接替代 Gateway Key。两个 AI 账号需具有相应模型可用额度。
+
+## 非密钥配置（本地已给默认值）
+
+| 字段 | 默认/当前值 | 说明 |
+| --- | --- | --- |
+| APP_ENV | development（本地） / production（线上） | 环境标记 |
+| AI_GATEWAY_MODEL | openai/gpt-5.4-mini | 纪要与翻译默认模型 |
+| ASSEMBLYAI_SPEECH_MODEL | universal-3-5-pro | 转写默认模型 |
+| R2_ACCOUNT_ID | 43c7ebd0fad24becd2be46bae1961b55 | R2 S3 endpoint 使用的账号 ID |
+| R2_BUCKET_NAME | meeting-assistant-recordings | 私有录音桶 |
+
+APP_ENV 和 AI_GATEWAY_MODEL 已在生产 wrangler vars 中；R2_ACCOUNT_ID 和 R2_BUCKET_NAME 也已写入生产 vars，ASSEMBLYAI_SPEECH_MODEL 在后续 AI 接入时配置。本地新增字段均已补入 `.dev.vars`，不覆盖已有值。
+
+## 已绑定资源，不作为密钥填写
+
+- DB：D1 绑定，数据库与 ID 在 wrangler.jsonc；无需 DATABASE_URL 或数据库密码。
+- RECORDINGS：R2 原生绑定；与上述签名用的 S3 凭据用途不同。
+- Workflows：后续通过 Wrangler 绑定；无需工作流 API Key。
+- 会话令牌和访问码由服务端随机生成并存摘要；当前不使用 JWT，无需 JWT_SECRET 或 SESSION_SECRET。
+- GitHub 和 Wrangler 已登录；本地发布无需在 .dev.vars 再填 GitHub Token 或 Cloudflare 全局 API Key。
+- 未来若接入 CI/CD，才在 CI Secrets 单独配置 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID；当前不需要。
+- 核心需求不含语音助手，因此当前不需要额外 TTS/唤醒词密钥。若开发加分项，再确定方案。
+
+## 本地与线上
+
+本地在已忽略的 `.dev.vars` 填值，不发到聊天，也不填进 `.dev.vars.example`。修改后重启开发服务。
+
+线上并不会自动读取本地 `.dev.vars`。可以在 Cloudflare Workers 设置中添加 Secret，或用以下交互命令分别填写：
+
+```bash
+pnpm exec wrangler secret put AI_GATEWAY_API_KEY
+pnpm exec wrangler secret put ASSEMBLYAI_API_KEY
+pnpm exec wrangler secret put R2_ACCESS_KEY_ID
+pnpm exec wrangler secret put R2_SECRET_ACCESS_KEY
+```
+
+非密钥使用 Wrangler vars。不要把以上凭据改成 VITE_ 前缀暴露给浏览器。填写后只检查是否配置和调用结果，不输出真实值。
+
+## 官方参考
+
+- [Vercel Gateway 鉴权](https://vercel.com/docs/ai-gateway/authentication-and-byok)
+- [AssemblyAI 快速开始](https://www.assemblyai.com/docs/pre-recorded-audio/getting-started/transcribe-an-audio-file)
+- [R2 S3 凭据](https://developers.cloudflare.com/r2/api/tokens/)
+
+2026-11-10：本地 Gateway /v1/credits 与 AssemblyAI 列表接口均返回 200（仅丢弃响应体，不输出账户内容），R2 授权和真实签名写入已通过。生产仅同步两个 R2 凭据，不同步尚未使用的 AI 凭据。本次未发起模型推理。

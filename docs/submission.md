@@ -6,7 +6,7 @@
 - 邀请 `AIDevSkyVision` 为 collaborator。
 - 收到作业后 2 天内提交；原文建议投入 1–2 小时，允许部分完成，但必须说明缺失和取舍。
 - 保留工具自动添加的 Git co-author attribution。
-- 已从模板创建私有仓库 `Golden-Chinchilla/meeting-assistant` 并关联本地。当前线上仅身份与草稿功能，评审邀请与提交邮件尚未执行。
+- 已从模板创建私有仓库 `Golden-Chinchilla/meeting-assistant` 并关联本地。当前线上支持身份、会议历史、上传/录音与回放；尚无转写和纪要，评审邀请与提交邮件尚未执行。
 
 ## 完整音频测试
 

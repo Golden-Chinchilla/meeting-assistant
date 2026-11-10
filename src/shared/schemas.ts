@@ -7,7 +7,7 @@ export const languageSchema = z.enum(['zh', 'en']);
 export const healthSchema = z.object({
   status: z.literal('ok'),
   service: z.literal('meeting-assistant'),
-  stage: z.literal('identity-and-history'),
+  stage: z.literal('audio-input'),
 });
 export const accessCodeSchema = z.string().max(80)
   .transform((value) => value.replace(/[\s-]/g, '').toLowerCase())
@@ -22,6 +22,7 @@ export const meetingSchema = z.object({
   status: meetingStatusSchema,
   createdAt: z.string(),
   updatedAt: z.string(),
+  audio: z.object({ name: z.string(), mime: z.string(), size: z.number(), durationMs: z.number().nullable() }).nullable(),
 });
 export const sessionSchema = z.object({ user: z.object({ id: z.string().uuid() }) });
 export const newAccessSchema = sessionSchema.extend({ accessCode: z.string() });

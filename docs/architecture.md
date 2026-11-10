@@ -1,6 +1,6 @@
 # 技术架构与设计决策
 
-本文描述目标设计。当前已实现 React 访问码与历史页面、Hono 身份/会议 API、共享 Schema、本地 D1 迁移及 R2 绑定。音频和 AI 流程待开发，身份实现见 [访问码与历史](identity-history.md)。
+本文描述目标设计。当前已实现 React 访问码与历史页面、Hono 身份/会议 API、共享 Schema、本地 D1 迁移及 R2 绑定。音频上传、录音与回放已实现，AI 流程待开发，身份实现见 [访问码与历史](identity-history.md)。
 
 ## 选型
 
@@ -21,9 +21,9 @@
 
 ## 依赖策略
 
-已安装：React、React DOM、Hono、Zod、TanStack Query；开发工具包括 TypeScript、Vite、Cloudflare Vite 插件、Wrangler 和类型声明。
+已安装：React、React DOM、Hono、Zod、TanStack Query、idb、aws4fetch、@noble/hashes；开发工具包括 TypeScript、Vite、Cloudflare Vite 插件、Wrangler 和类型声明。
 
-后续按需引入：Tailwind CSS、shadcn/ui 及其组件依赖、lucide-react、i18next/react-i18next、@hono/zod-validator、ai、选定通道的 @ai-sdk/provider 包、@aws-sdk/client-s3、@aws-sdk/s3-request-presigner，以及 ESLint/Prettier。AssemblyAI 使用原生 fetch，D1 使用参数化 SQL。
+后续按需引入：Tailwind CSS、shadcn/ui 及其组件依赖、lucide-react、i18next/react-i18next、@hono/zod-validator、ai、选定通道的 @ai-sdk/provider 包，以及 ESLint/Prettier。AssemblyAI 使用原生 fetch，D1 使用参数化 SQL。
 
 ## 处理流程
 
@@ -54,7 +54,7 @@
 | note_items | id、meeting_id、category、zh、en、owner、deadline、evidence_ids、source、version、sync_status |
 | note_revisions | id、note_item_id、source_language、内容快照、version、created_at |
 
-users、sessions、meetings 已迁移，另有 auth_rate_limits 限流表；转写、纪要与版本表尚未实现。
+users、sessions、meetings 已迁移，另有 auth_rate_limits、audio_uploads、audio_upload_parts；转写、纪要与版本表尚未实现。
 
 状态：draft → uploading → queued → transcribing → generating → completed；失败保存失败阶段，重试复用已有音频和转写。数据库约束、索引、同步任务字段在各功能实现时确定。
 
@@ -83,3 +83,9 @@ SDK 与 Gateway 不同：SDK 是代码库；Vercel AI Gateway 是外部模型请
 AssemblyAI 的异步长音频/说话人链路保留独立适配层，不因文本模型 SDK 统一而丢失供应商专用能力。所有调用仍从 Cloudflare 后端发出。将外部 Gateway 作为 AI 服务接入通道是本项目对作业允许外部 AI API 的解释，应用部署、后台编排和业务存储继续使用 Cloudflare。
 
 参考：[AI SDK](https://ai-sdk.dev/docs/introduction)、[Gateway](https://ai-sdk.dev/providers/ai-sdk-providers/ai-gateway)、[Gateway 鉴权](https://vercel.com/docs/ai-gateway/authentication-and-byok)。
+
+## 已实现音频链路
+
+具体接口与边界见 [音频文档](audio.md)。R2 原生绑定创建/合并分片，aws4fetch 在 Workers 中生成 SigV4 查询签名，避免 Node SDK 运行时依赖。浏览器通过 XHR 获取上传进度与 ETag 回执，D1 保存任务和已确认分片。文件指纹使用增量 SHA-256，全程只读取单个 8 MiB 块；录音用 IndexedDB 增量保存。
+
+签名、multipart uploadId、对象 key 均只在服务端关联用户/会议；浏览器仅拿到该分片的短期 URL。内容、大小校验完成后才关联录音，上传完成不等同于转写开始。

@@ -6,7 +6,7 @@ import {
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
-async function request(path: string, init?: RequestInit) {
+export async function request(path: string, init?: RequestInit) {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
@@ -20,7 +20,7 @@ async function request(path: string, init?: RequestInit) {
   }
   return response;
 }
-async function json<T>(path: string, schema: z.ZodType<T>, init?: RequestInit) {
+export async function json<T>(path: string, schema: z.ZodType<T>, init?: RequestInit) {
   const response = await request(path, init);
   return schema.parse(await response.json());
 }

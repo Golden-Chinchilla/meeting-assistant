@@ -4,17 +4,20 @@ import { z } from 'zod';
 import { meetingInputSchema, type MeetingStatus } from '../../shared/schemas';
 import type { AppEnv } from '../env';
 import { requireSession } from '../services/auth';
+import { audioRoutes } from './audio';
 
-interface Row {
+export interface Row {
   id: string; title: string; status: MeetingStatus;
   created_at: string; updated_at: string; audio_key: string | null;
+  audio_name: string | null; audio_type: string | null; audio_size: number | null; audio_duration_ms: number | null;
 }
-const present = (row: Row) => ({
+export const present = (row: Row) => ({
   id: row.id, title: row.title, status: row.status,
   createdAt: row.created_at, updatedAt: row.updated_at,
+  audio: row.audio_key ? { name: row.audio_name ?? '录音', mime: row.audio_type ?? 'audio/mpeg', size: row.audio_size ?? 0, durationMs: row.audio_duration_ms } : null,
 });
 const cursorSchema = z.object({ createdAt: z.string().datetime(), id: z.string().uuid() });
-async function ownedMeeting(c: import('hono').Context<AppEnv>) {
+export async function ownedMeeting(c: import('hono').Context<AppEnv>) {
   const id = c.req.param('id');
   if (!z.string().uuid().safeParse(id).success) throw new HTTPException(404);
   const row = await c.env.DB.prepare('SELECT * FROM meetings WHERE id = ? AND user_id = ?')
@@ -68,8 +71,10 @@ meetingRoutes.delete('/:id', async (c) => {
   const row = await ownedMeeting(c);
   // Until audio cleanup exists, only empty drafts can be deleted safely.
   if (row.audio_key || row.status !== 'draft') throw new HTTPException(409);
-  const deleted = await c.env.DB.prepare("DELETE FROM meetings WHERE id = ? AND user_id = ? AND status = 'draft' AND audio_key IS NULL RETURNING id")
+  const deleted = await c.env.DB.prepare("DELETE FROM meetings WHERE id = ? AND user_id = ? AND status = 'draft' AND audio_key IS NULL AND NOT EXISTS (SELECT 1 FROM audio_uploads WHERE meeting_id = meetings.id) RETURNING id")
     .bind(row.id, c.get('userId')).first();
   if (!deleted) throw new HTTPException(409);
   return c.body(null, 204);
 });
+
+meetingRoutes.route('/', audioRoutes);

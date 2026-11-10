@@ -77,3 +77,18 @@ dd { margin: 0; color: #65775f; text-align: right; }
 .actions { display: flex; gap: 10px; }
 @media (max-width: 850px) { .access-layout { gap: 32px; padding: 40px 24px; } .workspace { grid-template-columns: 1fr; } }
 @media (max-width: 620px) { .access-layout { grid-template-columns: 1fr; } .access-story h1 { font-size: 36px; } .feature-line { display: none; } .access-story .notice { margin-top: 15px; } .panel { padding: 22px; } .dashboard { padding: 0 18px 25px; } .brand span, .page-heading > .badge { display: none; } .page-heading { padding-top: 24px; } .input-row { flex-wrap: wrap; } .input-row button { width: 100%; } }
+.audio-panel { margin: 30px 0 8px; border-top: 1px solid #e0e6da; padding-top: 16px; }
+.audio-panel audio { display: block; width: 100%; margin: 16px 0; }
+.audio-panel input[type='file'] { max-width: 100%; font-size: 13px; }
+.audio-filename, .selected-audio strong { overflow-wrap: anywhere; }
+.record-controls { margin: 16px 0 10px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.recording-state { color: #a34937; font-variant-numeric: tabular-nums; font-size: 14px; }
+.local-recordings { border-top: 1px solid #e1e6db; padding-top: 4px; margin-top: 20px; }
+.local-recordings h4 { font-size: 14px; }
+.local-recordings ul { padding: 0; list-style: none; }
+.local-recordings li { margin: 12px 0; padding: 12px; background: #f3f5ed; border-radius: 9px; font-size: 12px; overflow-wrap: anywhere; }
+.local-recordings li > span { display: block; margin-bottom: 6px; }
+.local-recordings .actions { flex-wrap: wrap; }
+.local-recordings button { font-size: 12px; min-height: 36px; padding: 8px 10px; }
+.selected-audio, .upload-recovery { margin: 16px 0; padding: 16px; background: #f3f5ed; border-radius: 10px; }
+.audio-panel progress { width: 100%; margin-top: 16px; accent-color: #285a46; }

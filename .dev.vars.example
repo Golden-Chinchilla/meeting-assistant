@@ -1,6 +1,22 @@
-# 复制为 .dev.vars；空密钥不影响当前访问码与历史功能。
-# AI_GATEWAY_API_KEY：Vercel AI Gateway 的服务端 Key，不是 OpenAI Key。
-# ASSEMBLYAI_API_KEY：AssemblyAI 的服务端 Key。
+# 本地配置：复制为 .dev.vars（不要覆盖已有密钥）。
+# 现有访问码/会议草稿功能不需要密钥；下列模型及签名字段为后续接入预留。
+
+# 开发环境（非密钥）
 APP_ENV=development
+
+# 文本纪要与双语翻译：Vercel AI Gateway
 AI_GATEWAY_API_KEY=
+AI_GATEWAY_MODEL=openai/gpt-5.4-mini
+
+# 语音转写与说话人分离：AssemblyAI
 ASSEMBLYAI_API_KEY=
+ASSEMBLYAI_SPEECH_MODEL=universal-3-5-pro
+
+# R2 S3 签名上传/下载：限定到 meeting-assistant-recordings 桶的对象读写凭据
+# 使用创建 R2 Token 后返回的 Access Key ID / Secret Access Key，不是 Token value。
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+
+# R2 地址信息（非密钥，已填当前账号）
+R2_ACCOUNT_ID=43c7ebd0fad24becd2be46bae1961b55
+R2_BUCKET_NAME=meeting-assistant-recordings

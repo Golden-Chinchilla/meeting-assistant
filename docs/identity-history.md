@@ -2,7 +2,7 @@
 
 ## 已实现范围
 
-本阶段只实现身份和会议草稿管理，数据真实存储在 D1。音频、转写、双语纪要与 UI 国际化尚未实现。语音/语言模型不会在这些接口中被调用。
+本文描述身份和会议管理，数据真实存储在 D1。音频功能现已实现，参见 [音频文档](audio.md)；转写、双语纪要与 UI 国际化尚未实现。语音/语言模型不会在这些接口中被调用。
 
 ## 用户流程
 
@@ -30,7 +30,7 @@
 | PATCH /api/meetings/:id | `{title}` | 重命名当前用户的会议 |
 | DELETE /api/meetings/:id | — | 删除当前用户无录音的 draft，204；其他状态为 409 |
 
-meeting 包含 id、title、status、createdAt、updatedAt，不暴露 user_id、audio_key。标题 trim 后长度 1–120，输入 Schema 拒绝额外字段，客户端不能指定归属或状态。列表按创建时间和 ID 倒序，使用 keyset cursor，不受重命名影响；修改后的旧列表可通过刷新获取最新结果。
+meeting 包含 id、title、status、createdAt、updatedAt，以及可为空的 audio 元数据（name/mime/size/durationMs），不暴露 user_id、audio_key。标题 trim 后长度 1–120，输入 Schema 拒绝额外字段，客户端不能指定归属或状态。列表按创建时间和 ID 倒序，使用 keyset cursor，不受重命名影响；修改后的旧列表可通过刷新获取最新结果。
 
 ## 安全与实现边界
 
@@ -40,7 +40,7 @@ meeting 包含 id、title、status、createdAt、updatedAt，不暴露 user_id�
 - D1 按可信 CF-Connecting-IP 的摘要执行每 15 分钟 20 次的固定窗口限制，生成码与验证码共享；超限 429 与 Retry-After。无该头的本地请求共享 local 桶。部署在 Cloudflare 时该头由平台设置，勿将此检查直接搬到不可信代理环境。
 - 仅用摘要保存访问码与会话令牌；不放 localStorage，不记录到 URL 或应用日志；会话过期与限流记录在访问码请求时清理。
 - 删除目前只允许空草稿。接入音频后必须扩展录音、转写、纪要的清理/归档流程，不能直接绕过此限制。
-- 当前身份与会议草稿已部署并通过云端冒烟检查；完整录音/转写/纪要历史仍待实现。没有自动造假会议、转写或纪要。
+- 当前身份与会议草稿已部署并通过云端冒烟检查；录音保存与回放已实现，转写/纪要历史仍待实现。没有自动造假会议、转写或纪要。
 - 所有未来模型调用确定使用 Vercel AI SDK + AI Gateway（文本）及独立 AssemblyAI 长音频适配层（语音）。
 
 ## 验证

@@ -5,7 +5,9 @@
   "account_id": "43c7ebd0fad24becd2be46bae1961b55",
   "vars": {
     "APP_ENV": "production",
-    "AI_GATEWAY_MODEL": "openai/gpt-5.4-mini"
+    "AI_GATEWAY_MODEL": "openai/gpt-5.4-mini",
+    "R2_ACCOUNT_ID": "43c7ebd0fad24becd2be46bae1961b55",
+    "R2_BUCKET_NAME": "meeting-assistant-recordings"
   },
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
