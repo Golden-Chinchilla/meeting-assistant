@@ -1,6 +1,6 @@
 # 转写、说话人和双语纪要
 
-## GPT-6.1 Terra 切换验收（本地，线上待发布）
+## GPT-6.1 Terra 切换验收（已发布）
 
 2026-11-10：复用已保存的完整 ICSI Btr002 转写（88 分 38.904 秒）、AliMeeting 中文 4 分钟及 ASCEND 混说 4 分钟文本，以应用实际 `generateNotes`、`reviewNotes` 和 `translateNote` 适配器，经安装的 `ai@7` / Gateway 真实调用 `openai/gpt-6.1-terra`。这次是 Node 中打包应用适配器的真实文本调用，不是重新 ASR，也未运行新的 Cloudflare Workflow 或改写线上会议。
 
@@ -16,11 +16,15 @@
 
 最终复测共 10 次调用，费用字段合计 $0.0796905；连同首轮共 20 次，合计 $0.155875。是 Gateway 返回的费用元数据，不是供应商账户账单；包含实际路由/缓存等计费因素，不能用公开单价直接替代。原有 mini 验收结果保留作历史参考，本轮没有重新对 mini 做同条件随机 A/B，不能据此声称 Terra 在所有样本上更准确。规则类“决策”的分类仍需人工回听；中文输出较保守，可能漏掉确认项。
 
-本地默认值、`.dev.vars.example`、忽略的 `.dev.vars` 及下一次部署的 Wrangler 配置已改为 `openai/gpt-6.1-terra`；生成保持供应商默认推理，核查与翻译保持 medium，未改 SDK/网关或凭据。线上仍使用已发布的 mini，须明确推送部署后才切换；旧结果保留其原始模型记录，不自动重新生成。
+本地默认值、`.dev.vars.example`、忽略的 `.dev.vars` 及下一次部署的 Wrangler 配置已改为 `openai/gpt-6.1-terra`；生成保持供应商默认推理，核查与翻译保持 medium，未改 SDK/网关或凭据。已于用户授权后推送部署 Terra，Cloudflare 发布版本中 AI_GATEWAY_MODEL 的值已只读核对为 `openai/gpt-6.1-terra`；旧结果保留其原始模型记录，不自动重新生成。
 
 复现前须已有上述验收结果 JSON；公开音频及准备方法见 [英语验收](acceptance.md) 和 [语言验收](language-acceptance.md)。显式收费入口：`RUN_PAID_MODEL_EVAL=1 node scripts/evaluate-text-model.mjs openai/gpt-6.1-terra`。脚本按适配器、Schema、测试程序与输入文件指纹隔离结果，保存在忽略的 `.local-test/text-model-eval/`；同一指纹复用已成功调用，失败/中断默认不自动重试，核对后才加 `--retry-failed`。本次最终报告指纹前缀为 `c31eba77b607`；后续修改默认配置也可能形成新指纹，重新运行可能收费。
 
 官方能力参考：[Terra 模型](https://developers.openai.com/api/docs/models/gpt-6.1-terra)、[Gateway 模型目录](https://ai-gateway.vercel.sh/v1/models)。实际账号可用性已由上述真实请求验证。
+
+## 发布确认
+
+2026-11-10：代码 `b5c90bd` 已推送部署，Cloudflare 版本 `0bb851e9-51ab-43a1-9f3d-c3940dfdacd7`。类型检查、构建和 57 项本地测试通过；已读取云端版本确认模型绑定为 Terra，curl 健康接口为 200。密钥与验收结果保持忽略，未新增迁移，也未为部署额外触发收费生成或改写旧会议。
 
 ## 用户流程
 
@@ -34,7 +38,7 @@
 
 ## 实现和数据
 
-- `ai@7` 的 `generateText` + `Output.object`，通过 `createGateway({apiKey})` 显式鉴权，默认 `openai/gpt-6.1-terra`（本地已切换，线上待发布）。
+- `ai@7` 的 `generateText` + `Output.object`，通过 `createGateway({apiKey})` 显式鉴权，默认 `openai/gpt-6.1-terra`。
 - AssemblyAI 原生 fetch 独立适配层，模型优先级 `universal-3-5-pro`、`universal-2`，自动检测语言、`speaker_labels: true`。实际模型和语言来自供应商结果。用户确定人数时可在开始处理前选择 1–30 人，持久化为 expected_speakers 并传给供应商；默认自动，提交后不可更改。
 - Workflows 持久化提交、轮询、纪要、决策/行动核查及完成步骤。轮询间隔 30 秒，最多 3 小时；GET 可退避重试，付费提交、纪要生成和核查调用不自动重试。
 - D1 `meeting_processing` 保存 workflow ID、供应商任务 ID、阶段错误、R2 指针、时间和生成/核查 token 用量与 Gateway 返回费用。转写与双语纪要 JSON 放私有 R2 `results/{meetingId}/`；避免将长转写作为 Workflow 步骤返回值或塞入 D1 单元格。

@@ -42,7 +42,7 @@ APP_ENV 和 AI_GATEWAY_MODEL 已在生产 wrangler vars 中；R2_ACCOUNT_ID 和 
 
 ## 本地与线上
 
-本地默认与下一次部署的 `AI_GATEWAY_MODEL` 已设为 `openai/gpt-6.1-terra`；线上尚未发布此切换，仍为原 mini。真实文本验收见 [处理文档](processing.md)。不需要新增 OpenAI Key，继续使用已有服务端 AI_GATEWAY_API_KEY。
+本地默认与线上部署的 `AI_GATEWAY_MODEL` 均已设为 `openai/gpt-6.1-terra`，已读取云端发布版本核对。真实文本验收见 [处理文档](processing.md)。不需要新增 OpenAI Key，继续使用已有服务端 AI_GATEWAY_API_KEY。
 
 本地在已忽略的 `.dev.vars` 填值，不发到聊天，也不填进 `.dev.vars.example`。修改后重启开发服务。
 
