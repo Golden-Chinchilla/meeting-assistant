@@ -1,0 +1,45 @@
+import { z } from 'zod';
+import {
+  errorSchema, meetingListSchema, meetingResponseSchema, newAccessSchema, sessionSchema,
+} from '../shared/schemas';
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+async function request(path: string, init?: RequestInit) {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      ...init, credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', ...init?.headers },
+    });
+  } catch { throw new ApiError(0, '网络连接失败，请检查网络后重试。'); }
+  if (!response.ok) {
+    const parsed = errorSchema.safeParse(await response.json().catch(() => null));
+    throw new ApiError(response.status, parsed.success ? parsed.data.error.message : '请求失败，请稍后重试。');
+  }
+  return response;
+}
+async function json<T>(path: string, schema: z.ZodType<T>, init?: RequestInit) {
+  const response = await request(path, init);
+  return schema.parse(await response.json());
+}
+export const api = {
+  async session(signal?: AbortSignal) {
+    try { return await json('/access/session', sessionSchema, { signal }); }
+    catch (error) { if (error instanceof ApiError && error.status === 401) return null; throw error; }
+  },
+  createAccess: () => json('/access/codes', newAccessSchema, { method: 'POST', body: '{}' }),
+  enter: (code: string) => json('/access/session', sessionSchema, { method: 'POST', body: JSON.stringify({ code }) }),
+  leave: () => request('/access/session', { method: 'DELETE' }),
+  list: (cursor: string | null, signal?: AbortSignal) => json(
+    `/meetings${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, meetingListSchema, { signal },
+  ),
+  detail: (id: string, signal?: AbortSignal) => json(`/meetings/${encodeURIComponent(id)}`, meetingResponseSchema, { signal }),
+  create: (title: string) => json('/meetings', meetingResponseSchema, { method: 'POST', body: JSON.stringify({ title }) }),
+  rename: (id: string, title: string) => json(`/meetings/${encodeURIComponent(id)}`, meetingResponseSchema, { method: 'PATCH', body: JSON.stringify({ title }) }),
+  remove: (id: string) => request(`/meetings/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+};
+export function errorMessage(error: unknown) {
+  return error instanceof ApiError ? error.message : '暂时无法完成操作，请稍后重试。';
+}

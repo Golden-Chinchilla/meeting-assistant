@@ -1,83 +1,81 @@
-# Meeting Assistant — Engineering Take-Home
+# Meeting Assistant
 
-Build and deploy a Web meeting assistant on **Cloudflare** that records or accepts audio, transcribes it, and turns it into useful meeting notes in Chinese and English.
+部署于 Cloudflare 的中英双语会议助手。支持上传或录制会议音频，形成带说话人标记的转写，并生成可编辑、自动同步的双语会议纪要。
 
-This assignment is for **full-stack engineers and AI application engineers**. Product delivery, AI implementation quality, and engineering quality are equally important.
+> 当前阶段：访问码与会议历史已实现。本地支持生成/输入访问码、会话恢复与退出，以及会议草稿创建、列表分页、详情、重命名和删除。录音、上传、转写、双语纪要尚未实现；当前身份与草稿功能已部署。
 
-- **Suggested effort:** 1–2 hours. AI-assisted development is welcome.
-- **Submission deadline:** within 2 days of receiving the assignment.
-- **Partial submissions are welcome:** clearly explain unfinished features and your tradeoffs.
+## 文档导航
 
-Preserve any co-author attribution your AI development tools automatically add to Git commits, such as `Co-authored-by` trailers.
+- [AI 协作约定](AGENTS.md)：项目边界、工程规范和验证要求。
+- [音频来源与格式](docs/audio.md)：公开素材、输入范围与测试记录。
+- [业务背景与需求](docs/requirements.md)：用户场景、硬性要求、验收标准和非目标。
+- [技术架构](docs/architecture.md)：技术选型、数据设计、异步流程和安全边界。
+- [本地开发与部署](docs/development.md)：启动方式、Cloudflare 配置和凭据约定。
+- [访问码与会议 API](docs/identity-history.md)：身份流程、接口、边界与验证。
+- [实施计划](docs/roadmap.md)：开发顺序、阶段产物和当前进度。
+- [提交与验收清单](docs/submission.md)：90 分钟测试及作业交付要求。
 
-## Core requirements
+## 本地启动
 
-### 1. Audio input and transcription
+需要 Node.js LTS（本项目初始化时使用 Node.js 24）和 pnpm。
 
-- Support uploading existing audio files and recording through the browser microphone.
-- Transcribe after recording stops. Displaying a live transcript during recording is not required.
-- Support Mandarin Chinese, English, and mixed Chinese–English speech.
-- Display the transcript and distinguish different speakers, for example, “Speaker 1” and “Speaker 2.”
-- Find and process your own multi-speaker audio recording, approximately 90 minutes long. See [Test Audio](TEST_RECORDING.md).
-- **Optional:** timestamps for individual utterances.
+```bash
+pnpm install
+cp .dev.vars.example .dev.vars
+pnpm db:migrate:local
+pnpm dev
+```
 
-### 2. Meeting notes in Chinese and English
+打开命令输出的本地地址。访问 `/api/health` 应得到：
 
-Generate **both Chinese and English versions** of:
+```json
+{"status":"ok","service":"meeting-assistant","stage":"identity-and-history"}
+```
 
-- A brief summary.
-- Main discussion topics.
-- Confirmed decisions.
-- Action items: the task, owner, and deadline, when mentioned in the recording.
-- Unresolved questions.
+本地身份与历史功能无需 API Key、Cloudflare 登录或远程资源，需先应用本地迁移。Vite 通过 Cloudflare 插件在本地 Workers 环境运行 API，D1/R2 绑定使用本地模拟资源。
 
-Only include information supported by the recording. **If something was not mentioned, omit it. Do not let the AI invent missing content, owners, or deadlines.** Opinions, predictions, and proposals should retain their meaning rather than becoming confirmed decisions or commitments.
+```bash
+pnpm typecheck
+pnpm build
+pnpm preview
+```
 
-Let users manually edit the generated notes in either language. Changes to one language version must automatically update the other version.
+## 技术选型
 
-### 3. Bilingual interface
+- 语言：TypeScript、SQL；包管理：pnpm。
+- 前端：React、Vite；后端：Hono、Cloudflare Workers。
+- 存储：D1 保存业务数据，R2 保存原始录音。
+- 后台任务：Cloudflare Workflows（待实现）。
+- 语音：AssemblyAI Universal-3.5 Pro + Speaker Diarization（待接入）。
+- 纪要与翻译：OpenAI GPT-5.4 mini，经 Vercel AI SDK 统一接口（待接入；已确定使用 AI Gateway）。
 
-The Web interface must let users switch between Chinese and English. The generated meeting notes must provide both language versions regardless of the selected interface language.
+仅安装当前骨架使用的依赖，已引入 TanStack Query 管理服务端数据，后续按功能增加国际化、样式和模型接入依赖。安装版本以 `pnpm-lock.yaml` 为准。
 
-### 4. Access codes and meeting history
+## 部署状态
 
-- No registration or login flow is required.
-- **One access code represents one user.** Entering the same code on another device must retrieve that user’s meeting history.
-- Save the original recordings, transcripts, and meeting notes, including edits.
-- Support playing back saved recordings in the Web application.
+已于 2026-11-10 完成首次部署：
 
-Choose the implementation and Cloudflare storage services that fit your application.
+- 应用：[meeting-assistant.gaojieli2020.workers.dev](https://meeting-assistant.gaojieli2020.workers.dev)
+- 私有仓库：[Golden-Chinchilla/meeting-assistant](https://github.com/Golden-Chinchilla/meeting-assistant)（从原作业模板创建）
+- Workers：`meeting-assistant`；D1：`meeting-assistant`；R2 私有桶：`meeting-assistant-recordings`。
+- D1 已应用身份与会议迁移；R2 暂未存入业务录音。AI Secrets 尚未设置。
+- 本地 `.dev.vars` 不提交；生产凭据使用 Workers Secrets。GitHub push 暂不触发自动部署，当前通过 `pnpm deploy` 发布。
 
-## Bonus: real-time AI assistance
+本地 D1 仍使用单独的模拟库；线上数据库 ID 已写入 `wrangler.jsonc`。配置与部署方法见 [开发说明](docs/development.md)。
 
-During a meeting, let the user ask questions or request ideas from an AI assistant that uses **what has already been discussed in the current meeting**.
+## 作业来源
 
-The bonus feature should support:
+[原始作业](https://github.com/AIDevSkyVision/meeting-assistant-take-home) · [评分标准](https://github.com/AIDevSkyVision/meeting-assistant-take-home/blob/main/EVALUATION.md)
 
-- Both a spoken wake phrase and a button to activate the assistant.
-- Both visible text and spoken audio for the assistant’s replies.
-- Replies in the language of the user’s question.
+需求整理于 2026-11-10。完整提交应以原始作业当时的要求为准。
 
-This is a bonus feature, separate from the core requirement to transcribe after recording stops.
+## 当前可体验的流程
 
-## Technology, deployment, and AI services
+1. 首次点击“生成我的访问码”，复制并保存访问码，确认后进入空间。
+2. 新建会议草稿，查看详情、修改名称或删除空草稿。
+3. 刷新页面仍保持会话；退出后输入原访问码，恢复相同历史。
+4. 另一浏览器/设备访问同一个服务，输入相同访问码即可访问同一用户数据。手机需访问可达的部署地址；本地 127.0.0.1 只在开发机可用。
 
-**Use Cloudflare for the application's complete deployment and compute.** Host the frontend on Cloudflare, run the backend and any background processing on Cloudflare, and persist application data and recordings in Cloudflare services. You may choose the Cloudflare services that best fit your implementation.
+访问码只在生成时返回一次，服务端仅存摘要，不提供找回接口。页面无需输入邮箱或注册密码。当前 UI 为中文，界面国际化安排在后续阶段。
 
-Choose your own frontend and backend stack that can be deployed on Cloudflare. You are free to choose speech models, language models, and APIs. External AI APIs are allowed and must be called from your Cloudflare backend. **Explain why you selected the models and services you used.**
-
-You are responsible for your own provider accounts, API keys, and usage costs. Keep API keys out of the repository and browser-exposed code.
-
-Automated tests are not required.
-
-## Test Audio
-
-Find a **multi-speaker audio recording approximately 90 minutes long** and use the full recording to test your application. Include the **original audio file** with your submission, as an attachment or an accessible download link.
-
-## How to submit
-
-See [SUBMISSION.md](SUBMISSION.md). In short: click **"Use this template"** to create your own **private repo**, build and deploy your app on **Cloudflare**, invite **`AIDevSkyVision`**, and email us your repo link, README, deployed app URL, access code, original test audio, and a **face-visible introduction video of no more than 2 minutes**.
-
-Send your submission to [aidevelopment@skyvisioninsurance.com](mailto:aidevelopment@skyvisioninsurance.com). [Loom](https://www.loom.com/) is recommended for recording.
-
-See [Evaluation Focus](EVALUATION.md) for what we look for.
+本地集成验证（先启动 `pnpm dev`）：`pnpm test:integration`。检查跨会话恢复、用户隔离、分页、会话撤销/过期、输入校验、来源校验和限流；仅向本地服务发请求，测试创建的数据会按测试用户清理。
