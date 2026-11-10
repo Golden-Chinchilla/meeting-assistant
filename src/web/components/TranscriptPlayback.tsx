@@ -87,7 +87,7 @@ const TranscriptRow = memo(function TranscriptRow({ segment, name, canRename, ac
         if (playing) audioRef.current?.pause();
         else void onSeek(active && audioRef.current ? audioRef.current.currentTime * 1000 : segment.start, true);
       }}>
-      <span className="transcript-time"><Icon name={playing ? "pause" : "play"} size={12} />{playbackTime(segment.start / 1000)}</span>
+      <span className="transcript-time"><Icon name={playing ? "pause" : "play"} size={20} style={{ strokeWidth: 2 }} />{playbackTime(segment.start / 1000)}</span>
       <span className="segment-text" id={`utterance-${segment.id}`}>
         {active ? <><span className="quote-read">{characters.slice(0, cut).join("")}</span><span>{characters.slice(cut).join("")}</span></> : segment.text}
       </span>
