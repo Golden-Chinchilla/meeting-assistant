@@ -6,7 +6,7 @@
 - 邀请 `AIDevSkyVision` 为 collaborator。
 - 收到作业后 2 天内提交；原文建议投入 1–2 小时，允许部分完成，但必须说明缺失和取舍。
 - 保留工具自动添加的 Git co-author attribution。
-- 已从模板创建私有仓库 `Golden-Chinchilla/meeting-assistant` 并关联本地。当前线上支持身份、会议历史、上传/录音与回放；已接入转写、说话人和双语纪要，已完成编辑同步与整站国际化，评审邀请与提交邮件尚未执行。
+- 已从模板创建私有仓库 `Golden-Chinchilla/meeting-assistant` 并关联本地。当前线上支持身份、会议历史、上传/录音与回放；已接入转写、说话人和双语纪要，已完成编辑同步与整站国际化，已于 2026-11-11 发出 AIDevSkyVision 协作者邀请，等待接受；Gmail 提交草稿已建立，等待用户审阅，尚未发送。
 - 2026-11-10 提交前只读核对：GitHub 仓库仍为 Private；`AIDevSkyVision` 既未出现在 collaborator 列表，也没有待接受的邀请。尚未发送邀请或提交邮件。
 
 ## 完整音频测试
@@ -35,7 +35,10 @@
 - [x] 约 90 分钟原始多人音频文件或下载链接
 - [x] 已收到 Loom 介绍视频链接
 - [x] 用户已确认视频露脸、时长不超过 2 分钟
-- [ ] 填写邮件署名，邀请 AIDevSkyVision 并发送提交邮件
+- [x] 邮件署名：高捷利
+- [x] 已发出 AIDevSkyVision 协作者邀请（待接受）；个人私有仓库不支持此次只读邀请，采用普通 write 协作者权限，未授予管理权限
+- [x] 已在 Gmail 建立提交草稿，包含真实评审访问码；已核对收件人、署名、视频链接及草稿状态
+- [ ] 用户审阅后发送提交邮件；当前未发送
 
 ## 评审快速体验
 
@@ -49,7 +52,7 @@
 
 ## 邮件草稿（尚未发送）
 
-主题：Meeting Assistant Take-Home Submission — <YOUR_NAME>
+主题：Meeting Assistant Take-Home Submission — 高捷利
 
 Hello SkyVision team,
 
@@ -67,13 +70,13 @@ The app supports audio upload and browser recording, speaker-labeled transcripts
 The optional real-time voice assistant is not implemented. Speaker diarization and mixed-language transcription can contain errors, as detailed in the acceptance notes.
 
 Best regards,
-<YOUR_NAME>
+高捷利
 
-视频链接已填写；发送前补齐署名和真实评审访问码、确认视频格式与可访问性，并确认 `AIDevSkyVision` 能访问私有仓库。此模板不包含真实访问码，也不代表邮件已发送或仓库邀请已完成。
+署名和视频链接已填写；真实访问码仅填在 Gmail 私下草稿中，本模板不包含真实码。视频露脸和时长由用户确认。邀请已发出、待对方接受；邮件草稿已核对但未发送，等待用户审阅。
 
 ## 最终发布与敏感信息检查
 
-2026-11-11：已有验收访问码通过独立会话验证，含 4 场会议和已完成长会议，验证会话已退出；未打印或写入真实码。GitHub 只读核对仍未发现 AIDevSkyVision 协作者或待接受邀请；没有发送邀请或邮件。
+2026-11-11：已有验收访问码通过独立会话验证，含 4 场会议和已完成长会议，验证会话已退出；未打印或写入真实码。随后已按用户授权向 AIDevSkyVision 发出协作者邀请，状态为待接受；已创建并核对 Gmail 提交草稿，署名高捷利，包含私下评审访问码，未发送邮件。
 
 - 当前最近发布功能代码为 `d508489`，文本模型已通过真实调用验收并切换为 GPT-6.1 Terra；发布版本 `81bfc9d8-173a-42ef-824f-dce432be0793`，云端绑定已确认。部署前类型检查、构建和 59 项测试通过。单段说话人名称覆盖、恢复原间距并优化播放图标对齐、转写跟随/暂停同步均已发布，0007 已迁移；模型仍为 Terra，旧会议不会自动重跑。
 - `.dev.vars` / `.env`、`.local-test/`、`.wrangler/`、`dist/` 和依赖目录不进入 Git；只保留无真实密钥的配置示例。
