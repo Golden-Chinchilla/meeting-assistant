@@ -38,7 +38,7 @@ const date = (value: string) =>
   }).format(new Date(value));
 export function StatusLabel({ status }: { status: MeetingStatus }) {
   return (
-    <span className={`status-label status-${status}`}>
+    <span className={`status-label status-${status}`} title={t(statuses[status])}>
       <span aria-hidden="true" />
       {t(statuses[status])}
     </span>
@@ -245,6 +245,7 @@ export function MeetingDashboard({
                   <li key={meeting.id}>
                     <button
                       className={`meeting-row ${activeId === meeting.id ? "selected" : ""}`}
+                      title={meeting.title}
                       aria-current={
                         activeId === meeting.id ? "page" : undefined
                       }

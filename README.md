@@ -10,6 +10,7 @@
 - [浏览器与真机验收](docs/device-acceptance.md)：Safari 实测结果、手机和麦克风操作步骤。
 - [编辑与语言切换](docs/editing.md)：原文先保存、后台翻译、版本冲突及历史。
 - [界面与交互](docs/interface.md)：三栏工作台、原话核对、播放器及响应式验证。
+- 侧栏会议历史采用紧凑单行，长标题悬停可查看完整名称。
 - [AI 协作约定](AGENTS.md)：项目边界、工程规范和验证要求。
 - [转写与双语纪要](docs/processing.md)：模型、后台任务、恢复和接口。
 - [完整录音验收](docs/acceptance.md)：公开原文件、许可和真实结果。
