@@ -1,5 +1,7 @@
 // Source-language keys keep UI copy readable; meeting content is never passed through this catalogue.
 export const english: Record<string, string> = {
+  "正在听取问题": "Listening to your question",
+  "正在播报": "Speaking",
   "会中助手": "Meeting assistant",
   "未连接": "Not connected",
   "正在连接…": "Connecting…",

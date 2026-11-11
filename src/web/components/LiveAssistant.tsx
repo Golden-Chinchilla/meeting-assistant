@@ -3,22 +3,39 @@ import { useLiveAssistant } from '../audio/useLiveAssistant';
 import { t } from '../i18n';
 import { Icon } from './ui/Icon';
 
+type Activity = 'idle' | 'connecting' | 'listening' | 'collecting' | 'thinking' | 'speech' | 'speaking' | 'disconnected';
+function ActivityIndicator({ activity }: { activity: Activity }) {
+  const wave = ['listening', 'collecting', 'speaking'].includes(activity);
+  const loading = ['connecting', 'thinking', 'speech'].includes(activity);
+  return <span className={`live-activity-indicator live-activity-${activity}`} aria-hidden="true">
+    {wave ? <span className="live-activity-wave"><i /><i /><i /><i /></span>
+      : loading ? <span className="live-activity-spinner"><Icon name="loader" size={16} /></span>
+      : activity === 'disconnected' ? <Icon name="alertCircle" size={16} /> : <span className="live-activity-dot" />}
+  </span>;
+}
+
 export function LiveAssistant({ meetingId, stream, muteMicrophone, onExpired }: {
   meetingId: string; stream: MediaStream | null; muteMicrophone: (muted: boolean) => void; onExpired: () => void;
 }) {
   const assistant = useLiveAssistant(meetingId, stream, muteMicrophone, onExpired);
   const [question, setQuestion] = useState('');
   const connected = assistant.status === 'listening';
-  const statuses = { idle: '未连接', connecting: '正在连接…', listening: '正在听取讨论', disconnected: '连接已断开' };
+  const activity: Activity = assistant.speakingId ? 'speaking' : assistant.loadingSpeechId ? 'speech'
+    : assistant.asking ? 'thinking' : assistant.collecting ? 'collecting'
+    : assistant.saved.isPending && assistant.status === 'idle' ? 'connecting' : assistant.status;
+  const statuses: Record<Activity, string> = {
+    idle: '未连接', connecting: '正在连接…', listening: '正在听取讨论', disconnected: '连接已断开',
+    collecting: '正在听取问题', thinking: '正在思考…', speech: '正在生成语音…', speaking: '正在播报',
+  };
   return <details className="live-assistant">
-    <summary><Icon name="wave" size={17} /><span>{t('会中助手')}</span><span className="small muted">{t(statuses[assistant.status])}</span></summary>
+    <summary><Icon name="wave" size={17} /><span>{t('会中助手')}</span><span className={`live-activity live-activity-${activity}`} role="status"><ActivityIndicator activity={activity} />{t(statuses[activity])}</span></summary>
     <div className="live-assistant-body">
       <p className="small muted">{t('同一会议室，一台设备收音。先开始麦克风录音，再开启助手；已上传文件使用会后转写。')}</p>
       {assistant.saved.error ? <p className="error" role="alert">{t('无法读取会中助手，请重试。')} <button className="quiet" onClick={() => void assistant.saved.refetch()}>{t('重试')}</button></p> : null}
       {assistant.saved.data && !assistant.saved.data.enabled ? <p className="small muted">{t('会中助手尚未启用，请按项目文档配置本地开关与服务密钥。')}</p> : null}
       <div className="live-toolbar">
         {connected || assistant.status === 'connecting' ? <button className="secondary" onClick={assistant.stop}>{t('关闭助手')}</button> :
-          <button className="secondary" disabled={!stream || !assistant.saved.data?.enabled} onClick={() => void assistant.start()}>{t(assistant.status === 'disconnected' ? '重新连接助手' : '开启会中助手')}</button>}
+          <button className="primary live-start-button" disabled={!stream || !assistant.saved.data?.enabled} onClick={() => void assistant.start()}><Icon name="wave" size={18} />{t(assistant.status === 'disconnected' ? '重新连接助手' : '开启会中助手')}</button>}
         <label><input type="checkbox" checked={assistant.wakeEnabled} onChange={e => assistant.setWakeEnabled(e.target.checked)} />{t('语音唤醒')}</label>
         <label><input type="checkbox" checked={assistant.autoSpeak} onChange={e => assistant.setAutoSpeak(e.target.checked)} />{t('自动播报')}</label>
       </div>

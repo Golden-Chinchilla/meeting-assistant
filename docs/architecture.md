@@ -101,3 +101,5 @@ AssemblyAI 的异步长音频/说话人链路保留独立适配层，不因文�
 ## 会中助手（已部署，待真机验收）
 
 新增同源鉴权 WebSocket 代理 AssemblyAI 流式 ASR，以 AudioWorklet 采集同一麦克风的 PCM 旁路。最终讨论和 AI 建议分别持久化 D1，经现有 AI SDK/Gateway 做问答和 TTS。0008 创建 live_sessions/live_turns/live_answers，已应用本地与线上。AI 播报期间禁用输入音轨，原录音保存静音间隙，避免把外放回复当参会者发言。接口、上下文边界和验证见 [会中助手](live-assistant.md)。
+
+本地待发布的收尾修复：0009 为 live_sessions 增加 client_id，隔离浏览器操作归属与每次 Socket 的 connection_id，避免旧清理终止新操作。Socket 心跳检查原登录仍有效；生成限额在租约内核对，TTS 缓存发布和释放匹配租约；迟到对象会清理。仅本地迁移，线上仍为 0008；见 [审查记录](live-assistant-review.md)。

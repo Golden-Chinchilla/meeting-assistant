@@ -6,7 +6,7 @@ import { ApiError, errorMessage, json, request } from '../api';
 import { t } from '../i18n';
 import { capturePcm } from './live-capture';
 
-type Connection = { sessionId: string; socket: WebSocket; release: () => void; epoch: number };
+type Connection = { sessionId: string; socket: WebSocket; release: () => void; epoch: number; timeout?: ReturnType<typeof setTimeout> };
 type Status = 'idle' | 'connecting' | 'listening' | 'disconnected';
 export function useLiveAssistant(meetingId: string, stream: MediaStream | null, muteMicrophone: (muted: boolean) => void, onExpired: () => void) {
   const base = `/meetings/${meetingId}/live`;
@@ -21,6 +21,9 @@ export function useLiveAssistant(meetingId: string, stream: MediaStream | null, 
   const [loadingSpeechId, setLoadingSpeechId] = useState<string | null>(null);
   const [wakeEnabled, setWakeEnabled] = useState(true);
   const [autoSpeak, setAutoSpeak] = useState(true);
+  const preferences = useRef({ autoSpeak }); preferences.current = { autoSpeak };
+  const [turnSessionId, setTurnSessionId] = useState<string | null>(null);
+  const starting = useRef(false);
   const connection = useRef<Connection | null>(null);
   const epoch = useRef(0), mounted = useRef(true), busy = useRef(false);
   const abort = useRef<AbortController | null>(null);
@@ -34,7 +37,7 @@ export function useLiveAssistant(meetingId: string, stream: MediaStream | null, 
   const onTurn = useRef<(text: string) => void>(() => {});
   const streamRef = useRef(stream); streamRef.current = stream;
   const callbacks = useRef({ onExpired, muteMicrophone }); callbacks.current = { onExpired, muteMicrophone };
-  const liveSessionId = useRef<string | null>(null);
+  const operation = useRef<{ sessionId: string; clientId: string } | null>(null);
   const seen = useRef(new Set<string>());
   const pendingQuestion = useRef<{ question: string; requestId: string; sessionId: string } | null>(null);
 
@@ -45,7 +48,9 @@ export function useLiveAssistant(meetingId: string, stream: MediaStream | null, 
   }
   function control(type: string) {
     const socket = connection.current?.socket;
-    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type }));
+    if (socket?.readyState === WebSocket.OPEN) {
+      try { socket.send(JSON.stringify({ type })); } catch { /* The close handler handles lost sockets. */ }
+    }
   }
   function setMuted(value: boolean) {
     muted.current = value;
@@ -78,6 +83,7 @@ export function useLiveAssistant(meetingId: string, stream: MediaStream | null, 
   }
   function disconnect(end = false) {
     epoch.current++;
+    starting.current = false;
     pendingQuestion.current = null;
     abort.current?.abort(); busy.current = false;
     if (mounted.current) setAsking(false);
@@ -85,13 +91,19 @@ export function useLiveAssistant(meetingId: string, stream: MediaStream | null, 
     const current = connection.current;
     connection.current = null;
     if (current) {
+      clearTimeout(current.timeout);
       current.release();
-      if (current.socket.readyState === WebSocket.OPEN) current.socket.send(JSON.stringify({ type: 'stop' }));
-      current.socket.close();
+      try {
+        if (current.socket.readyState === WebSocket.OPEN) current.socket.send(JSON.stringify({ type: 'stop' }));
+        current.socket.close();
+      } catch { /* Closing a socket that is still connecting can throw. */ }
     }
-    if (end && liveSessionId.current) {
-      const id = liveSessionId.current; liveSessionId.current = null;
-      void request(`${base}/${id}/end`, { method: 'POST', body: '{}' }).then(() => saved.refetch()).catch(fail);
+    if (end && operation.current) {
+      const { sessionId, clientId } = operation.current; operation.current = null;
+      const stoppedEpoch = epoch.current;
+      void request(`${base}/${sessionId}/end`, { method: 'POST', body: JSON.stringify({ clientId }) })
+        .then(() => { if (mounted.current && epoch.current === stoppedEpoch) void saved.refetch(); })
+        .catch(failure => { if (epoch.current === stoppedEpoch) fail(failure); });
     }
     if (mounted.current) { setStatus('idle'); setPartial(''); }
   }
@@ -109,7 +121,7 @@ export function useLiveAssistant(meetingId: string, stream: MediaStream | null, 
     if (saved.error instanceof ApiError && saved.error.status === 401) callbacks.current.onExpired();
   }, [saved.error]);
 
-  async function speak(id: string, sessionId = saved.data?.answers.find(answer => answer.id === id)?.sessionId ?? liveSessionId.current) {
+  async function speak(id: string, sessionId = saved.data?.answers.find(answer => answer.id === id)?.sessionId ?? operation.current?.sessionId) {
     if (!sessionId) return;
     stopSpeaking(true);
     const controller = new AbortController(); speechAbort.current = controller;
@@ -123,8 +135,8 @@ export function useLiveAssistant(meetingId: string, stream: MediaStream | null, 
       if (unmuteTimer.current) clearTimeout(unmuteTimer.current);
       // Half-duplex: both the archival recording and live PCM tap receive silence.
       setMuted(true);
-      audio.onended = () => stopSpeaking();
-      audio.onerror = () => { stopSpeaking(); setError(t('语音播放失败，文字回复已保留，可点击重播。')); };
+      audio.onended = () => { if (sound.current === audio) stopSpeaking(); };
+      audio.onerror = () => { if (sound.current === audio) { stopSpeaking(); setError(t('语音播放失败，文字回复已保留，可点击重播。')); } };
       await audio.play();
       if (controller.signal.aborted) return;
       setSpeakingId(id); setLoadingSpeechId(null);
@@ -154,7 +166,8 @@ export function useLiveAssistant(meetingId: string, stream: MediaStream | null, 
       if (!mounted.current || epoch.current !== current.epoch) return false;
       pendingQuestion.current = null;
       await saved.refetch();
-      if (result.answer.status === 'completed' && autoSpeak && epoch.current === current.epoch) void speak(result.answer.id, current.sessionId);
+      if (!mounted.current || epoch.current !== current.epoch) return false;
+      if (result.answer.status === 'completed' && preferences.current.autoSpeak) void speak(result.answer.id, current.sessionId);
       return result.answer.status === 'completed';
     } catch (failure) {
       if (!controller.signal.aborted && mounted.current && epoch.current === current.epoch) {
@@ -175,32 +188,42 @@ export function useLiveAssistant(meetingId: string, stream: MediaStream | null, 
     else if (question !== null) void ask(question);
   };
   async function start() {
-    if (!streamRef.current || status === 'connecting' || status === 'listening') return;
+    if (!streamRef.current || connection.current || starting.current || status === 'connecting' || status === 'listening') return;
     disconnect();
+    starting.current = true;
     const generation = epoch.current;
     const microphone = streamRef.current;
     setStatus('connecting'); setError('');
     let release: (() => void) | undefined;
     let socket: WebSocket | undefined;
+    const clientId = crypto.randomUUID();
     try {
-      const created = await json(base, z.object({ session: z.object({ id: z.string() }) }), { method: 'POST', body: '{}' });
-      liveSessionId.current = created.session.id;
+      const created = await json(base, z.object({ session: z.object({ id: z.string() }) }), { method: 'POST', body: JSON.stringify({ clientId }) });
       if (!mounted.current || generation !== epoch.current) {
-        void request(`${base}/${created.session.id}/end`, { method: 'POST', body: '{}' }).catch(() => {});
+        void request(`${base}/${created.session.id}/end`, { method: 'POST', body: JSON.stringify({ clientId }) }).catch(() => {});
         return;
       }
+      if (operation.current?.sessionId !== created.session.id) { setTurns([]); seen.current.clear(); }
+      operation.current = { sessionId: created.session.id, clientId };
+      setTurnSessionId(created.session.id);
       release = await capturePcm(microphone, frame => {
         if (connection.current?.epoch !== generation || socket?.readyState !== WebSocket.OPEN) return;
         if (socket.bufferedAmount > 64000) { disconnect(); setStatus('disconnected'); setError(t('网络跟不上实时收音，已断开助手；原始录音仍在暂存。')); return; }
-        socket.send(frame);
-      }, () => { disconnect(); setStatus('disconnected'); setError(t('实时收音已暂停，请保持页面在前台并重新连接。')); });
+        try { socket.send(frame); }
+        catch { disconnect(); setStatus('disconnected'); setError(t('连接会中助手失败，请稍后重新连接。')); }
+      }, () => {
+        if (!mounted.current || generation !== epoch.current) return;
+        disconnect(); setStatus('disconnected'); setError(t('实时收音已暂停，请保持页面在前台并重新连接。'));
+      });
       if (!mounted.current || generation !== epoch.current) { release(); return; }
       const url = new URL(`/api${base}/${created.session.id}/socket`, location.origin);
       url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      url.searchParams.set('clientId', clientId);
       socket = new WebSocket(url);
       connection.current = { sessionId: created.session.id, socket, release, epoch: generation };
       let ready = false;
       const timeout = setTimeout(() => { if (!ready && generation === epoch.current) { disconnect(); setStatus('disconnected'); setError(t('连接会中助手失败，请稍后重新连接。')); } }, 20000);
+      connection.current.timeout = timeout;
       socket.onmessage = event => {
         if (generation !== epoch.current) return;
         try {
@@ -227,9 +250,10 @@ export function useLiveAssistant(meetingId: string, stream: MediaStream | null, 
     } catch (failure) {
       release?.(); socket?.close();
       if (mounted.current && generation === epoch.current) { disconnect(); setStatus('disconnected'); fail(failure); }
-    }
+    } finally { if (epoch.current === generation) starting.current = false; }
   }
-  return { saved, status, turns: turns.length ? turns : saved.data?.turns ?? [], partial, error, asking,
+  const savedTurns = !turnSessionId || saved.data?.session?.id === turnSessionId ? saved.data?.turns ?? [] : [];
+  return { saved, status, turns: turns.length ? turns : savedTurns, partial, error, asking,
     collecting, speakingId, loadingSpeechId, wakeEnabled, setWakeEnabled, autoSpeak, setAutoSpeak,
     start, stop: () => disconnect(true), ask, speak, stopSpeaking: () => stopSpeaking(), listenQuestion, cancelCollecting };
 }

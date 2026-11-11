@@ -1075,13 +1075,30 @@ input[type="range"]::-moz-range-thumb {
 
 /* Existing upload, recovery and recording controls remain available. */
 .live-assistant { margin-top: 16px; border-top: 1px solid var(--line, #dce3e7); padding-top: 12px; }
-.live-assistant > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; width: fit-content; font-weight: 600; }
+.live-assistant > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; cursor: pointer; width: fit-content; font-weight: 600; }
 .live-assistant > summary::before { content: '›'; font-size: 18px; width: 10px; }
 .live-assistant[open] > summary::before { transform: rotate(90deg); }
+.live-activity { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.live-activity-indicator { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; flex: 0 0 18px; }
+.live-activity-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.live-activity-connecting, .live-activity-thinking, .live-activity-speech, .live-activity-collecting { color: #97651d; }
+.live-activity-listening, .live-activity-speaking { color: #286471; }
+.live-activity-disconnected { color: #984b41; }
+.live-activity-spinner { display: flex; animation: status-rotate 1s linear infinite; }
+.live-activity-wave { display: inline-flex; align-items: center; justify-content: center; gap: 2px; height: 16px; }
+.live-activity-wave i { display: block; width: 2px; height: 10px; background: currentColor; border-radius: 2px; animation: live-wave 1.1s ease-in-out infinite; }
+.live-activity-wave i:nth-child(1) { height: 6px; animation-delay: -0.6s; }
+.live-activity-wave i:nth-child(2) { height: 14px; animation-delay: -0.2s; }
+.live-activity-wave i:nth-child(3) { height: 10px; animation-delay: -0.8s; }
+.live-activity-wave i:nth-child(4) { height: 7px; animation-delay: -0.4s; }
+.live-activity-speaking .live-activity-wave i { animation-duration: 0.7s; }
+@keyframes live-wave { 0%, 100% { transform: scaleY(0.45); } 50% { transform: scaleY(1); } }
 .live-assistant-body { padding-top: 8px; }
 .live-assistant-body > p { margin: 8px 0; }
 .live-assistant h4 { margin: 12px 0 6px; font-size: 13px; }
 .live-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 10px 0; }
+.live-start-button { min-height: 40px; padding-inline: 16px; font-weight: 600; }
+.live-start-button > svg { color: #efbd65; }
 .live-toolbar label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 400; }
 .live-toolbar input[type=checkbox] { width: 15px; height: 15px; margin: 0; }
 .live-heard { margin: 12px 0; }
@@ -1089,9 +1106,9 @@ input[type="range"]::-moz-range-thumb {
 .live-turns p { margin: 0 0 5px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .live-question { margin-top: 12px; }
 .live-question > label { font-size: 13px; }
-.live-question-controls { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
-.live-question-controls input { flex: 1; min-width: 0; }
-.live-question-controls button { flex-shrink: 0; white-space: nowrap; }
+.live-question-controls { display: flex; gap: 8px; align-items: stretch; margin-top: 6px; }
+.live-question-controls input { flex: 1; min-width: 0; margin: 0; height: 40px; min-height: 40px; padding: 8px 10px; font-size: 14px; line-height: 22px; }
+.live-question-controls button { flex-shrink: 0; white-space: nowrap; height: 40px; min-height: 40px; margin: 0; padding: 8px 12px; }
 .live-assistant .live-notice { padding: 8px 10px; background: #eaf3f5; color: #286471; font-size: 13px; }
 .live-answers { max-height: 420px; overflow-y: auto; }
 .live-answers article { padding: 10px 0; border-bottom: 1px solid #e6ebee; }
@@ -1101,6 +1118,7 @@ input[type="range"]::-moz-range-thumb {
 @media (max-width: 640px) {
   .live-question-controls { flex-wrap: wrap; }
   .live-question-controls input { flex-basis: 100%; }
+  .live-question-controls input, .live-question-controls button { height: 44px; min-height: 44px; }
 }
 .audio-panel {
   margin: 0 38px;
@@ -1222,6 +1240,7 @@ input[type="range"]::-moz-range-thumb {
   padding: 15px 0;
   border-bottom: 1px solid var(--line);
 }
+.local-recordings li:last-child { border-bottom: 0; padding-bottom: 0; }
 .local-recordings li > span {
   display: block;
   font-size: 13px;

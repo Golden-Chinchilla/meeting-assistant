@@ -116,5 +116,17 @@ test('live API isolates meetings and persists suggestions separately, with paid 
       assert.equal(state.answers.find(a => a.id === stale).status, 'failed');
       assert.equal(state.turns.length, 0);
     });
+    await t.test('late cleanup cannot end a session now owned by another browser operation', async () => {
+      const guarded = crypto.randomUUID(), oldClient = crypto.randomUUID(), newClient = crypto.randomUUID();
+      sql(`INSERT INTO live_sessions(id,meeting_id,created_at,expires_at,client_id) VALUES('${guarded}','${meeting}',${Date.now()+2},${Date.now()+3600000},'${newClient}')`);
+      const path = `${base}/${guarded}/end`;
+      assert.equal((await owner.call(path, 'POST', { clientId: oldClient })).status, 409);
+      assert.equal((await owner.call(path, 'POST', {})).status, 409);
+      assert.equal((await owner.call(path, 'POST', { clientId: 'invalid' })).status, 400);
+      assert.equal((await owner.call(base)).data.session.active, true);
+      assert.equal((await owner.call(path, 'POST', { clientId: newClient })).status, 200);
+      assert.equal((await owner.call(path, 'POST', { clientId: newClient })).status, 200);
+      assert.equal((await owner.call(base)).data.session.active, false);
+    });
   } finally { for (const user of users) sql(`DELETE FROM users WHERE id='${user}'`); }
 });

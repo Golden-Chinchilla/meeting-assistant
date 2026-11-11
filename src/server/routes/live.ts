@@ -3,10 +3,10 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import type { AppEnv } from '../env';
 import { ownedMeeting } from './meetings';
-import { liveQuestionSchema } from '../../shared/live';
+import { liveClientSchema, liveQuestionSchema } from '../../shared/live';
 import { answerLiveQuestion, liveEnabled, speakLiveAnswer } from '../services/live-assistant';
 
-interface Session { id: string; meeting_id: string; expires_at: number; ended_at: number | null }
+interface Session { id: string; meeting_id: string; expires_at: number; ended_at: number | null; client_id: string | null }
 interface Answer { id: string; session_id: string; question: string; answer: string | null; language: 'zh' | 'en' | null; status: 'pending' | 'completed' | 'failed'; speech_key: string | null }
 const publicAnswer = ({ id, session_id, question, answer, language, status }: Answer) => ({ id, sessionId: session_id, question, answer, language, status });
 const MAX_SESSION_MS = 2 * 60 * 60 * 1000;
@@ -39,17 +39,26 @@ liveRoutes.get('/:id/live', async c => {
 });
 liveRoutes.post('/:id/live', async c => {
   const meeting = await ownedMeeting(c); enabled(c);
+  const input = liveClientSchema.safeParse(await c.req.json().catch(() => null));
+  if (!input.success) throw new HTTPException(400);
   // Atomic insertion prevents double-clicks / two devices creating concurrent sessions.
   const now = Date.now(), id = crypto.randomUUID();
-  const created = await c.env.DB.prepare(`INSERT INTO live_sessions(id, meeting_id, created_at, expires_at)
-    SELECT ?, ?, ?, ? WHERE NOT EXISTS(SELECT 1 FROM live_sessions WHERE meeting_id = ? AND ended_at IS NULL AND expires_at > ?) RETURNING id`)
-    .bind(id, meeting.id, now, now + MAX_SESSION_MS, meeting.id, now).first();
-  const s = created ?? await c.env.DB.prepare('SELECT id FROM live_sessions WHERE meeting_id = ? AND ended_at IS NULL AND expires_at > ? ORDER BY created_at DESC LIMIT 1').bind(meeting.id, now).first();
+  const created = await c.env.DB.prepare(`INSERT INTO live_sessions(id, meeting_id, created_at, expires_at, client_id)
+    SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS(SELECT 1 FROM live_sessions WHERE meeting_id = ? AND ended_at IS NULL AND expires_at > ?) RETURNING id`)
+    .bind(id, meeting.id, now, now + MAX_SESSION_MS, input.data.clientId, meeting.id, now).first();
+  const s = created ?? await c.env.DB.prepare(`UPDATE live_sessions SET client_id = ?, connection_id = NULL, connected_until = 0
+    WHERE id = (SELECT id FROM live_sessions WHERE meeting_id = ? AND ended_at IS NULL AND expires_at > ? ORDER BY created_at DESC LIMIT 1)
+    AND connected_until < ? RETURNING id`).bind(input.data.clientId, meeting.id, now, now).first();
+  if (!s) throw new HTTPException(409);
   return c.json({ session: s }, created ? 201 : 200);
 });
 liveRoutes.post('/:id/live/:sessionId/end', async c => {
   const s = await session(c);
-  await c.env.DB.prepare('UPDATE live_sessions SET ended_at = COALESCE(ended_at, ?) WHERE id = ?').bind(Date.now(), s.id).run();
+  const input = liveClientSchema.partial().safeParse(await c.req.json().catch(() => null));
+  if (!input.success) throw new HTTPException(400);
+  const ended = await c.env.DB.prepare('UPDATE live_sessions SET ended_at = COALESCE(ended_at, ?) WHERE id = ? AND client_id IS ? RETURNING id')
+    .bind(Date.now(), s.id, input.data.clientId ?? null).first();
+  if (!ended) throw new HTTPException(409);
   return c.json({ ended: true });
 });
 
@@ -58,10 +67,12 @@ liveRoutes.get('/:id/live/:sessionId/socket', async c => {
   if (c.req.header('Origin') !== new URL(c.req.url).origin) throw new HTTPException(403);
   const s = await session(c, true); enabled(c);
   if (c.req.header('Upgrade')?.toLowerCase() !== 'websocket') throw new HTTPException(400);
+  const clientId = c.req.query('clientId') ?? null;
+  if (clientId !== null && !z.string().uuid().safeParse(clientId).success) throw new HTTPException(400);
   const connectionId = crypto.randomUUID(), now = Date.now();
   const claimed = await c.env.DB.prepare(`UPDATE live_sessions SET connection_id = ?, connected_until = ?
-    WHERE id = ? AND connected_until < ? AND ended_at IS NULL RETURNING id`)
-    .bind(connectionId, now + 30000, s.id, now).first();
+    WHERE id = ? AND client_id IS ? AND connected_until < ? AND ended_at IS NULL AND expires_at > ? RETURNING id`)
+    .bind(connectionId, now + 30000, s.id, clientId, now, now).first();
   if (!claimed) throw new HTTPException(409);
   const release = () => c.env.DB.prepare('UPDATE live_sessions SET connected_until = 0 WHERE id = ? AND connection_id = ?').bind(s.id, connectionId).run();
   let upstream: WebSocket;
@@ -100,7 +111,8 @@ liveRoutes.get('/:id/live/:sessionId/socket', async c => {
     c.executionCtx.waitUntil((async () => {
       if (Date.now() - lastAudioAt > 15000) { close(); return; }
       const row = await c.env.DB.prepare(`UPDATE live_sessions SET connected_until = ? WHERE id = ? AND connection_id = ?
-        AND ended_at IS NULL AND expires_at > ? RETURNING id`).bind(Date.now() + 30000, s.id, connectionId, Date.now()).first();
+        AND ended_at IS NULL AND expires_at > ? AND EXISTS(SELECT 1 FROM sessions WHERE token_hash = ? AND user_id = ? AND expires_at > ?)
+        RETURNING id`).bind(Date.now() + 30000, s.id, connectionId, Date.now(), c.get('sessionHash'), c.get('userId'), Date.now()).first();
       if (!row) close();
     })().catch(() => { send({ type: 'error', code: 'SESSION_LEASE' }); close(); }));
   }, 10000);
@@ -109,13 +121,15 @@ liveRoutes.get('/:id/live/:sessionId/socket', async c => {
     try {
       const data = JSON.parse(event.data);
       if (data.type === 'Begin') send({ type: 'ready' });
-      if (data.type === 'Turn' && accepting && typeof data.transcript === 'string' && data.transcript.trim()) {
+      if (data.type === 'Turn' && accepting && Number.isSafeInteger(data.turn_order) && data.turn_order >= 0 && typeof data.transcript === 'string' && data.transcript.trim()) {
         const text = data.transcript.slice(0, 12000), id = `${connectionId}:${data.turn_order}`;
         if (data.end_of_turn) {
           // Persist before acknowledging: a question can only read durable discussion.
           queue = queue.then(async () => {
-            await c.env.DB.prepare(`INSERT INTO live_turns(session_id, id, text, created_at) VALUES (?, ?, ?, ?)
-              ON CONFLICT(session_id, id) DO UPDATE SET text = excluded.text`).bind(s.id, id, text, Date.now()).run();
+            const saved = await c.env.DB.prepare(`INSERT INTO live_turns(session_id, id, text, created_at)
+              SELECT ?, ?, ?, ? WHERE EXISTS(SELECT 1 FROM live_sessions WHERE id = ? AND connection_id = ? AND ended_at IS NULL)
+              ON CONFLICT(session_id, id) DO UPDATE SET text = excluded.text RETURNING id`).bind(s.id, id, text, Date.now(), s.id, connectionId).first();
+            if (!saved) { close(); return; }
             send({ type: 'turn', id, text, final: true });
           }).catch(() => { send({ type: 'error', code: 'CONTEXT_SAVE' }); close(); });
           c.executionCtx.waitUntil(queue);
@@ -168,12 +182,18 @@ liveRoutes.post('/:id/live/:sessionId/questions', async c => {
     if (existing.status === 'pending') throw new HTTPException(409);
     return c.json({ answer: publicAnswer(existing) });
   }
-  const count = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM live_answers WHERE session_id = ?').bind(s.id).first<{ n: number }>();
-  if ((count?.n ?? 0) >= 60) throw new HTTPException(429);
   const claimed = await c.env.DB.prepare('UPDATE live_sessions SET asking_id = ?, asking_until = ? WHERE id = ? AND asking_until < ? RETURNING id')
     .bind(requestId, Date.now() + 70000, s.id, Date.now()).first();
   if (!claimed) throw new HTTPException(409);
   try {
+    // A concurrent retry can have finished between the first read and this lease.
+    const cached = await c.env.DB.prepare('SELECT * FROM live_answers WHERE id = ? AND session_id = ?').bind(requestId, s.id).first<Answer>();
+    if (cached) {
+      if (cached.question !== question || cached.status === 'pending') throw new HTTPException(409);
+      return c.json({ answer: publicAnswer(cached) });
+    }
+    const count = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM live_answers WHERE session_id = ?').bind(s.id).first<{ n: number }>();
+    if ((count?.n ?? 0) >= 60) throw new HTTPException(429);
     await c.env.DB.prepare(`INSERT INTO live_answers(id, session_id, question, status, created_at) VALUES (?, ?, ?, 'pending', ?)`)
       .bind(requestId, s.id, question, Date.now()).run();
     const turns = (await c.env.DB.prepare('SELECT text FROM (SELECT rowid, text FROM live_turns WHERE session_id = ? ORDER BY rowid DESC LIMIT 800) ORDER BY rowid').bind(s.id).all<{ text: string }>()).results;
@@ -183,7 +203,8 @@ liveRoutes.post('/:id/live/:sessionId/questions', async c => {
     const answer = await c.env.DB.prepare(`UPDATE live_answers SET status = 'completed', answer = ?, language = ?, model = ? WHERE id = ? RETURNING *`)
       .bind(result.answer, result.language, result.model, requestId).first<Answer>();
     return c.json({ answer: publicAnswer(answer!) });
-  } catch {
+  } catch (error) {
+    if (error instanceof HTTPException) throw error;
     await c.env.DB.prepare("UPDATE live_answers SET status = 'failed' WHERE id = ? AND session_id = ? AND status = 'pending'").bind(requestId, s.id).run();
     throw new HTTPException(503);
   } finally {
@@ -199,14 +220,23 @@ liveRoutes.post('/:id/live/:sessionId/answers/:answerId/speech', async c => {
     const cached = await c.env.RECORDINGS.get(answer.speech_key);
     if (cached) return new Response(cached.body, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } });
   }
-  const claimed = await c.env.DB.prepare('UPDATE live_answers SET speech_until = ? WHERE id = ? AND speech_until < ? RETURNING id').bind(Date.now() + 60000, answer.id, Date.now()).first();
+  const speechLease = Date.now() + 60000;
+  const claimed = await c.env.DB.prepare('UPDATE live_answers SET speech_until = ? WHERE id = ? AND speech_until < ? RETURNING id').bind(speechLease, answer.id, Date.now()).first();
   if (!claimed) throw new HTTPException(409);
   try {
+    // Recheck after acquiring the lease to avoid synthesizing a just-cached reply twice.
+    const latest = await c.env.DB.prepare('SELECT speech_key FROM live_answers WHERE id = ?').bind(answer.id).first<{ speech_key: string | null }>();
+    if (!latest) throw new HTTPException(404);
+    if (latest?.speech_key) {
+      const cached = await c.env.RECORDINGS.get(latest.speech_key);
+      if (cached) return new Response(cached.body, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } });
+    }
     const audio = await speakLiveAnswer(c.env, answer.answer);
-    const key = `meetings/${s.meeting_id}/live/${s.id}/${answer.id}.mp3`;
+    const key = `meetings/${s.meeting_id}/live/${s.id}/${answer.id}-${speechLease}.mp3`;
     await c.env.RECORDINGS.put(key, audio, { httpMetadata: { contentType: 'audio/mpeg' } });
-    await c.env.DB.prepare('UPDATE live_answers SET speech_key = ? WHERE id = ?').bind(key, answer.id).run();
+    const saved = await c.env.DB.prepare('UPDATE live_answers SET speech_key = ? WHERE id = ? AND speech_until = ? RETURNING id').bind(key, answer.id, speechLease).first();
+    if (!saved) { await c.env.RECORDINGS.delete(key); throw new HTTPException(404); }
     return new Response(new Uint8Array(audio), { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } });
-  } catch { throw new HTTPException(503); }
-  finally { await c.env.DB.prepare('UPDATE live_answers SET speech_until = 0 WHERE id = ?').bind(answer.id).run(); }
+  } catch (error) { if (error instanceof HTTPException) throw error; throw new HTTPException(503); }
+  finally { await c.env.DB.prepare('UPDATE live_answers SET speech_until = 0 WHERE id = ? AND speech_until = ?').bind(answer.id, speechLease).run(); }
 });

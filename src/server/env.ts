@@ -21,5 +21,5 @@ export interface Env {
 }
 export type AppEnv = {
   Bindings: Env;
-  Variables: { userId: string };
+  Variables: { userId: string; sessionHash: string };
 };

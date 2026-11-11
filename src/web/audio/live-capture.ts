@@ -17,11 +17,14 @@ export async function capturePcm(stream: MediaStream, onFrame: (frame: ArrayBuff
     let stopped = false;
     context.onstatechange = () => { if (!stopped && context.state !== 'running') onFailure(); };
     return () => {
+      if (stopped) return;
       stopped = true;
+      context.onstatechange = null;
+      processor.onprocessorerror = null;
       processor.port.onmessage = null;
       processor.port.close();
       source.disconnect(); processor.disconnect(); silent.disconnect();
-      void context.close();
+      void context.close().catch(() => {});
     };
-  } catch (error) { await context.close(); throw error; }
+  } catch (error) { await context.close().catch(() => {}); throw error; }
 }

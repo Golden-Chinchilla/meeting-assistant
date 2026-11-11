@@ -26,8 +26,10 @@ export function useRecorder(
     null,
   );
   const pending = useRef(false);
+  const microphoneMuted = useRef(false);
   const stop = useCallback(() => active.current?.stop(), []);
   const setMicrophoneMuted = useCallback((muted: boolean) => {
+    microphoneMuted.current = muted;
     active.current?.stream.getAudioTracks().forEach(track => { track.enabled = !muted; });
   }, []);
   useEffect(() => {
@@ -186,6 +188,7 @@ export function useRecorder(
           if (recorder.state !== "inactive")
             fail(t("麦克风连接已断开，录音已停止。"));
         };
+      stream.getAudioTracks().forEach(track => { track.enabled = !microphoneMuted.current; });
       recorder.start(1000);
       if (mounted.current) { setStream(stream); setState("recording"); }
       timer = setInterval(() => {

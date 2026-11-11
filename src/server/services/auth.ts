@@ -35,13 +35,15 @@ export async function revokeCurrentSession(c: Context<AppEnv>) {
 export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
   const token = getCookie(c, COOKIE);
   if (!token || !/^[a-f0-9]{64}$/.test(token)) throw new HTTPException(401);
+  const sessionHash = await digest(token);
   const session = await c.env.DB.prepare('SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?')
-    .bind(await digest(token), Date.now()).first<{ user_id: string }>();
+    .bind(sessionHash, Date.now()).first<{ user_id: string }>();
   if (!session) {
     writeSessionCookie(c, '', 0);
     throw new HTTPException(401);
   }
   c.set('userId', session.user_id);
+  c.set('sessionHash', sessionHash);
   await next();
 });
 

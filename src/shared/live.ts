@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+export const liveClientSchema = z.object({ clientId: z.string().uuid() });
 export const liveQuestionSchema = z.object({
   requestId: z.string().uuid(),
   question: z.string().trim().min(1).max(1200),
