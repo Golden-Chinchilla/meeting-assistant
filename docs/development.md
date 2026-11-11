@@ -138,6 +138,6 @@ pnpm test:integration
 
 用户后续明确授权推送部署；0008 已应用远端，生产 LIVE_ASSISTANT_ENABLED=true，模型与真实 D1 绑定已核对。发布前本地 67 项测试、类型检查和构建通过；线上真实短音频转写、问答、TTS、幂等及网页连接已验证。版本与边界见 [会中助手](live-assistant.md)。本地 ALLOW_LOCAL_LIVE_ASSISTANT 已恢复为 true 供手动体验，普通测试前关闭。
 
-## 本地收尾审查与稳定回归
+## 收尾审查与稳定回归
 
-0009_live_client_ownership.sql 仅应用本地，本轮未授权远端发布。身份与实时助手的并发/资源修复见 [审查记录](live-assistant-review.md)。热更新或重优化期间不要运行验收；可在关闭本地付费开关后构建，使用 `pnpm exec wrangler dev --port 8787` 运行稳定产物，再执行 `TEST_ORIGIN=http://127.0.0.1:8787 pnpm test:integration`。不要在回归过程中重新构建、修改配置或重启该服务。
+0009_live_client_ownership.sql 已按后续用户授权应用本地与线上，收尾修复已推送部署。身份与实时助手的并发/资源修复见 [审查记录](live-assistant-review.md)。热更新或重优化期间不要运行验收；可在关闭本地付费开关后构建，使用 `pnpm exec wrangler dev --port 8787` 运行稳定产物，再执行 `TEST_ORIGIN=http://127.0.0.1:8787 pnpm test:integration`。不要在回归过程中重新构建、修改配置或重启该服务。

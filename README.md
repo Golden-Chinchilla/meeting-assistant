@@ -84,7 +84,7 @@ pnpm preview
 - 应用：[meeting-assistant.gaojieli2020.workers.dev](https://meeting-assistant.gaojieli2020.workers.dev)
 - 私有仓库：[Golden-Chinchilla/meeting-assistant](https://github.com/Golden-Chinchilla/meeting-assistant)（从原作业模板创建）
 - Workers：`meeting-assistant`；D1：`meeting-assistant`；R2 私有桶：`meeting-assistant-recordings`。
-- D1 已应用 0001–0008 迁移，包含可选说话人数提示；R2 支持私有录音及签名分片上传。R2 签名凭据已配置为生产 Secrets；AI Secrets 已配置。
+- D1 已应用 0001–0009 迁移，包含可选说话人数提示；R2 支持私有录音及签名分片上传。R2 签名凭据已配置为生产 Secrets；AI Secrets 已配置。
 - 本地 `.dev.vars` 不提交；生产凭据使用 Workers Secrets。GitHub push 暂不触发自动部署，当前通过 `pnpm deploy` 发布。
 
 本地 D1 仍使用单独的模拟库；线上数据库 ID 已写入 `wrangler.jsonc`。配置与部署方法见 [开发说明](docs/development.md)。
@@ -134,6 +134,6 @@ pnpm preview
 
 支持单房间单设备录音期间的实时讨论上下文、语音唤醒/按钮提问、文字与语音建议；复用 AssemblyAI 与 AI Gateway 凭据。0008 已应用本地和线上，线上已开启此功能并通过中英文短音频、问答、TTS 和浏览器连接检查。配置、半双工收音间隙与真实设备待验收项见 [会中助手](docs/live-assistant.md)。Gmail 旧草稿尚未同步此次功能，待用户验收后再更新。
 
-本地界面修正（尚未推送）：会中助手提问行对齐、重复分隔线和工作状态动画；用户已反馈线上收音、回复及语音唤醒正常，具体设备范围仍未完整记录。参见 [界面说明](docs/interface.md)。
+已发布的界面修正：会中助手提问行对齐、重复分隔线和工作状态动画；用户已反馈线上收音、回复及语音唤醒正常，具体设备范围仍未完整记录。参见 [界面说明](docs/interface.md)。
 
-本地收尾审查已完成（未发布）：强化助手启动主按钮，并修复旧连接清理、新会话上下文、自动播报设置与录音静音的竞态，增加服务端缓存/租约及登录撤销检查。新增 0009 仅应用本地。范围与验证见 [审查记录](docs/live-assistant-review.md)。
+收尾审查修复已发布：强化助手启动主按钮，并修复旧连接清理、新会话上下文、自动播报设置与录音静音的竞态，增加服务端缓存/租约及登录撤销检查。新增 0009 已应用本地和线上。范围与验证见 [审查记录](docs/live-assistant-review.md)。
