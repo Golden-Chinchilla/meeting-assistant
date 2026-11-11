@@ -1,4 +1,6 @@
-# 约 90 分钟公开多人会议验收
+# 早期补充验收：ICSI Btr002
+
+> 这是另一份早期英语会议验收，本次作业提交采用用户指定的 [The KK Show 317（92 分 14.616 秒）](kk-show-317-acceptance.md)。本页时长、许可、费用和抽查数据只属于 ICSI，不能移作 KK Show 的结果。
 
 日期：2026-11-10。生产环境：[meeting-assistant.gaojieli2020.workers.dev](https://meeting-assistant.gaojieli2020.workers.dev)。
 

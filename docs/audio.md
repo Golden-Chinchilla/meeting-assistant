@@ -74,11 +74,15 @@ CORS 配置见 `config/r2-cors.json`；签名密钥在 Workers Secrets，前端�
 - 线上真实浏览器：MP3 文件选择、XHR R2 直传、回放通过。
 - 补充完成本机桌面 Safari 线上 WAV 回放，以及本地 WebM 合成音录制、暂存刷新恢复、上传与回放，见 [设备验收](device-acceptance.md)。用户物理麦克风授权与收音、实际手机硬件仍待验证。真实长录音、ASR 及双语纪要验证见 [验收记录](acceptance.md)。
 
-## 公开测试素材
+## 本次提交素材
+
+本次采用用户指定的《The KK Show 317 — 變成好萊塢大咖 Atsuko Okatsuka》，完整 92 分 14.616 秒，多人中英混说；本地文件与官方音频帧核对一致，下载链接、版权署名与证据范围见 [素材记录](kk-show-317-acceptance.md)。音频仅在本机和用户上传的私有 R2 中，不提交 Git。
+
+## 早期补充与备选素材
 
 优先 [ICSI 下载页](https://groups.inf.ed.ac.uk/ami/icsi/download/)，选择单场多人会议的 Headset mix WAV；有人工转写可用于抽查，不能作为应用转写输入伪装成模型结果。备选 [AMI](https://groups.inf.ed.ac.uk/ami/corpus/)。两者公开发行采用 CC BY 4.0，按 [发行页](https://groups.inf.ed.ac.uk/ami/) 保留作者、来源和许可。
 
-本次选定 Btr002 88 分 38.904 秒完整混音，详见 [验收记录](acceptance.md)；英文长会议之外，另备中文与中英混说短样本。
+早期补充验收选定 Btr002 88 分 38.904 秒完整混音，详见 [验收记录](acceptance.md)；英文长会议之外，另备中文与中英混说短样本。
 
 ## 参考
 

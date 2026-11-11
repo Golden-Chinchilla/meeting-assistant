@@ -96,7 +96,7 @@ pnpm test:integration
 - R2 私有桶：`meeting-assistant-recordings`，Standard；未启用公开访问。
 - 应用部署环境变量：APP_ENV=production、AI_GATEWAY_MODEL=openai/gpt-5.4-mini。
 - 首次身份版本部署时尚未配置生产 Secrets；后续已配置 AI 和上传签名凭据，当前字段与状态见 [环境变量清单](environment.md)。
-- 未配置 GitHub→Cloudflare 自动构建集成，未邀请评审 collaborator（提交前单独处理）。
+- 首次部署当时未配置 GitHub→Cloudflare 自动构建集成、未邀请 collaborator；现已确认 AIDevSkyVision 接受邀请并具有 write 权限，最新提交状态见提交指南。
 
 真实 HTTPS 冒烟检查已通过健康接口、Secure/HttpOnly Cookie、会议持久化、独立会话同码找回、草稿删除和退出。验证生成的临时用户和数据已清理。开发机本地数据库与线上数据库分离。
 

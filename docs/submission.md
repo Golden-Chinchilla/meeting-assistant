@@ -1,94 +1,85 @@
 # 提交与验收清单
 
-## 仓库与时间
+按仓库中的原始 [SUBMISSION.md](../SUBMISSION.md)、[EVALUATION.md](../EVALUATION.md) 和 [需求整理](requirements.md) 核对。以下为 2026-11-11 的当前交付状态，邮件仍为草稿，尚未发送。
 
-- 使用原仓库的 Use this template 创建自己的 Private 仓库。
-- 邀请 `AIDevSkyVision` 为 collaborator。
-- 收到作业后 2 天内提交；原文建议投入 1–2 小时，允许部分完成，但必须说明缺失和取舍。
-- 保留工具自动添加的 Git co-author attribution。
-- 已从模板创建私有仓库 `Golden-Chinchilla/meeting-assistant` 并关联本地。当前线上支持身份、会议历史、上传/录音与回放；已接入转写、说话人和双语纪要，已完成编辑同步与整站国际化，已于 2026-11-11 发出 AIDevSkyVision 协作者邀请，等待接受；Gmail 提交草稿已建立，等待用户审阅，尚未发送。
-- 2026-11-10 提交前只读核对：GitHub 仓库仍为 Private；`AIDevSkyVision` 既未出现在 collaborator 列表，也没有待接受的邀请。尚未发送邀请或提交邮件。
+## 交付材料
 
-## 完整音频测试
+| 材料 | 当前状态 |
+| --- | --- |
+| 模板创建的私有仓库 | [Golden-Chinchilla/meeting-assistant](https://github.com/Golden-Chinchilla/meeting-assistant)，已核对为 Private |
+| 作业方仓库权限 | 已核对 AIDevSkyVision 拥有 write 协作者权限，邀请已接受 |
+| 项目说明 | [README](https://github.com/Golden-Chinchilla/meeting-assistant/blob/main/README.md) 含配置、启动、运行、Cloudflare 部署和文档导航 |
+| 应用地址 | [线上 Meeting Assistant](https://meeting-assistant.gaojieli2020.workers.dev/) |
+| 测试访问码 | 已按用户指定更新至 Gmail 私下草稿，不写入仓库；不同访问码对应不同会议空间 |
+| 约 90 分钟原始音频 | [The KK Show 317 官方 MP3](https://file.cdn.firstory.me/Record/cmjaz594i0000hdvpdpnd4fw8/cmjb1ymi9001h7s7be2p2879a.mp3)，完整 92 分 14.616 秒；与用户指定文件的音频帧哈希一致 |
+| 介绍视频 | [Loom](https://www.loom.com/share/39c48e2e3b564c0683897f3c291bf6cd)，用户已确认露脸且不超过两分钟；网页工具未能读取视频，不推断画面或访问设置 |
+| 中文提交邮件 | Gmail 草稿《会议助手作业提交 — 高捷利》，收件人 aidevelopment@skyvisioninsurance.com，已同步实时助手及最新边界，尚未发送 |
 
-- [x] 自己找到约 90 分钟的多人录音，确认来源、许可和实际时长
-- [x] 使用整段音频跑通上传、转写、双语纪要、保存与回放
-- [x] 对照人工转写抽查说话人、重点、决策、负责人和期限；存在的识别/分类风险见验收记录
-- [x] 编辑任一语言后验证另一版本同步（见编辑验收记录）
-- [x] 独立会话输入相同访问码，验证历史与回放（实际手机/电脑真机组合仍待补测）
-- [x] 记录实际时长、文件大小、处理耗时、模型、错误与已知限制
-- [x] 提供原始音频附件或评审可下载链接
+本次提交素材为百靈果 News / Bailingguo News 的《The KK Show 317 — 變成好萊塢大咖 Atsuko Okatsuka》，来源、版权署名、实际文件和线上测试证据范围见 [提交素材记录](kk-show-317-acceptance.md)。版权不按 ICSI 的 CC BY 4.0 处理；[早期 ICSI 补充验收](acceptance.md) 独立保留，不能将其时长、费用或准确率移作本集结果。
 
-可从 [ICSI](https://groups.inf.ed.ac.uk/ami/icsi/download/) 或 [AMI](https://groups.inf.ed.ac.uk/ami/corpus/) 筛选素材，本次已选定 Btr002 完整混音（88 分 38.904 秒），结果见 [验收记录](acceptance.md)。按来源许可署名。另备短的中文和中英混说样本检查语言覆盖。音频用于功能测试，不用于模型训练。
+## 文档覆盖核对
 
-## 介绍视频
+- [x] 需求背景、核心要求、可选加分项与业务边界：[requirements.md](requirements.md)。
+- [x] 配置、依赖、启动、运行与 Cloudflare 部署：[README](../README.md)、[development.md](development.md)、[environment.md](environment.md)。
+- [x] Cloudflare 服务与数据设计：Workers、D1、私有 R2、Workflows，见 [architecture.md](architecture.md)。
+- [x] 语音/语言模型和服务选型理由：README、[processing.md](processing.md) 和 [live-assistant.md](live-assistant.md)。
+- [x] 完成范围、未完成内容及关键取舍：README、[roadmap.md](roadmap.md) 和各功能文档。后台任务取消、供应商数据自动清理等扩展尚未实现，不能当成原作业缺失项。
+- [x] 本次约 92 分钟完整素材、来源、文件和证据范围：[kk-show-317-acceptance.md](kk-show-317-acceptance.md)；早期英语会议的独立处理数据、费用与许可：[acceptance.md](acceptance.md)。
+- [x] 中文、英文与中英混说、说话人和事实核查限制：[language-acceptance.md](language-acceptance.md)。
+- [x] 双向编辑与版本历史：[editing.md](editing.md)；实际手机与麦克风验证范围见 [device-acceptance.md](device-acceptance.md)。
+- [x] 可选实时助手、半双工收音取舍、真实/模拟测试与收尾审查：[live-assistant.md](live-assistant.md)、[live-assistant-review.md](live-assistant-review.md)。
+- [x] 保留原始作业提交/评分文档及工具自动添加的 Git co-author 署名。
 
-用户于 2026-11-11 提供：[Loom 介绍视频](https://www.loom.com/share/39c48e2e3b564c0683897f3c291bf6cd)。链接已加入下方邮件草稿。用户已明确确认视频露脸且未超过两分钟。网页工具未读取视频内容，不额外推断画面内容或访问限制。
+原作业要求收到后两天内提交，建议投入 1–2 小时；实际收件时间由用户掌握，本清单不自行推定截止时刻。
 
-## 邮件材料（准备状态，不代表已发送）
+## 快速体验
 
-发送至 `aidevelopment@skyvisioninsurance.com`：
+1. 打开应用，输入私下邮件中的访问码，查看该码实际保存的会议。选择与 `kk-show-317-atsuko-92m14s-audio.mp3` 对应的已完成会议，查看纪要、转写与原始音频回放。
+2. 分别切换界面语言和纪要语言，两者独立。点击原话依据或转写段落定位播放；说话人可整组改名或单段覆盖。
+3. 编辑任一语言的纪要，保存后同步另一语言并保留历史。该步骤调用付费模型并保留实际修改，请选择可编辑的测试条目。
+4. 在另一浏览器输入相同访问码，读取同一空间的会议历史和已上传录音。
+5. 体验会中助手需新建会议，开始麦克风录音后展开并开启助手；使用“你好会议助手”/“Hey Meeting”或按钮提问。回复为问题语言的文字和语音，建议单独展示。
+6. AI 播报期间现场输入和原始录音均为静音，停止后恢复；停止录音后仍需上传暂存录音。当前不提供针对已上传、已转写会议的会后问答。
 
-- [x] 私有仓库链接及 README 直达链接
-- [x] Cloudflare 应用 URL
-- [x] 可用评审访问码已在本机忽略的验收记录中保留，2026-11-11 独立会话验证可读 4 场会议，含已完成 ICSI 长会议；真实码仅填入私下邮件
-- [x] 约 90 分钟原始多人音频文件或下载链接
-- [x] 已收到 Loom 介绍视频链接
-- [x] 用户已确认视频露脸、时长不超过 2 分钟
-- [x] 邮件署名：高捷利
-- [x] 已发出 AIDevSkyVision 协作者邀请（待接受）；个人私有仓库不支持此次只读邀请，采用普通 write 协作者权限，未授予管理权限
-- [x] 已在 Gmail 建立提交草稿，包含真实评审访问码；已核对收件人、署名、视频链接及草稿状态
-- [ ] 用户审阅后发送提交邮件；当前未发送
+## 中文邮件模板
 
-## 评审快速体验
+实际 Gmail 草稿包含用户指定的真实访问码。下面仅保留占位符，不能把它当成可直接发送的凭据。
 
-1. 打开 [线上应用](https://meeting-assistant.gaojieli2020.workers.dev/)，输入邮件中单独提供的评审访问码；该码应对应含验收会议的用户空间。
-2. 打开 `ICSI Btr002 · 88分钟多人会议验收`，查看中英文纪要、转写与保存的原始录音。切换纪要语言与界面语言，确认两者独立。
-3. 在纪要条目点击“查看依据”，核对原话和上下文，定位播放；在转写页点击段落播放。可修改说话人显示名，刷新后复查；清空可恢复编号。
-4. 编辑一条纪要并保存，等待另一语言同步，查看编辑历史。此操作会调用付费语言模型，且会保留人工修改。
-5. 查看中文与中英混说验收会议，对照 [已知识别限制](language-acceptance.md)；另在其他浏览器输入同一码验证历史和回放。
+收件人：aidevelopment@skyvisioninsurance.com
 
-完整原始测试音频：[ICSI Btr002 WAV](https://groups.inf.ed.ac.uk/ami/ICSIsignals/NXT/Btr002.interaction.wav)，88 分 38.904 秒，未裁剪/拼接，CC BY 4.0，ICSI / 爱丁堡大学 AMI/ICSI 分发。详见 [素材与验收](acceptance.md)。
+主题：会议助手作业提交 — 高捷利
 
-## 邮件草稿（尚未发送）
+SkyVision 团队，您好：
 
-主题：Meeting Assistant Take-Home Submission — 高捷利
+我是高捷利，现提交会议助手作业，相关材料如下：
 
-Hello SkyVision team,
+- 私有代码仓库：https://github.com/Golden-Chinchilla/meeting-assistant
+- 项目说明与配置、运行、部署方式：https://github.com/Golden-Chinchilla/meeting-assistant/blob/main/README.md
+- 线上体验地址：https://meeting-assistant.gaojieli2020.workers.dev/
+- 测试访问码：<仅在私下邮件中填写>
+- 完整测试音频：https://file.cdn.firstory.me/Record/cmjaz594i0000hdvpdpnd4fw8/cmjb1ymi9001h7s7be2p2879a.mp3（《The KK Show 317 — 變成好萊塢大咖 Atsuko Okatsuka》，百靈果 News，92 分 14.616 秒，完整多人中英混说访谈；原节目页面：https://open.firstory.fm/story/cmjaz5bi1002zhdvp4ywo45pg，来源与版权署名见仓库素材记录）
+- 介绍视频：https://www.loom.com/share/39c48e2e3b564c0683897f3c291bf6cd（露脸，不超过两分钟）
 
-Please find my meeting assistant submission below:
+已实现音频上传与浏览器录音、区分说话人的转写、中英文会议纪要、任一语言编辑后的另一语言自动同步，以及通过同一访问码跨设备查看会议历史和回放原始录音。页面支持中英文切换，纪要两种语言独立可读。
 
-- Private repository: https://github.com/Golden-Chinchilla/meeting-assistant
-- README: https://github.com/Golden-Chinchilla/meeting-assistant/blob/main/README.md
-- Application: https://meeting-assistant.gaojieli2020.workers.dev/
-- Reviewer access code: <REVIEW_ACCESS_CODE — insert only in the private email>
-- Original full test recording: https://groups.inf.ed.ac.uk/ami/ICSIsignals/NXT/Btr002.interaction.wav
-- Introduction video: https://www.loom.com/share/39c48e2e3b564c0683897f3c291bf6cd
+可选加分项“会中实时 AI 助手”也已上线：在同一会议室、单台设备录音时，可通过语音唤醒词或按钮提问，助手依据已听到的讨论，以问题的语言返回文字与语音。AI 建议单独展示，不当作参会者已确认的决策。体验路径为：新建会议 → 开始麦克风录音 → 展开“会中助手” → 开启。
 
-The app supports audio upload and browser recording, speaker-labeled transcripts, Chinese and English notes, bidirectional note editing, and persistent meeting history and playback across devices. The original test recording is an 88-minute 39-second multi-speaker ICSI meeting. Additional Mandarin and code-switching samples, implementation choices, and known limitations are documented in the repository.
+项目使用 TypeScript、React、Vite 和 Hono，前后端部署在 Cloudflare Workers，使用 D1、私有 R2 存储及 Workflows。会后转写使用 AssemblyAI Universal-3.5 Pro，实时转写使用 Universal-3.6 Pro；纪要、翻译和问答通过 Vercel AI SDK / AI Gateway 调用 OpenAI GPT-6.1 Terra，助手语音回复使用 TTS-1。
 
-A single-room, single-device real-time assistant is also available, with wake-phrase/button activation and text/spoken replies in the question’s language. Microphone input is muted during spoken replies. Real meeting-room and mobile-device acceptance remains pending. Speaker diarization and mixed-language transcription can contain errors, as detailed in the acceptance notes.
+模型选型、完整长录音验收、普通话及中英混说补测、实现取舍和已知限制均已记录在仓库中。类型检查与构建通过，完成 68 项本地回归及相关专项复测，并验证了线上实时助手链路。
 
-Best regards,
+主要边界：AI 播报期间暂不收音，停止后恢复；当前助手用于会中录音，不提供对已上传录音的会后问答。说话人区分和混说转写可能存在误差，复杂噪声、多人重叠、手机前后台及长时间连续运行的验证范围已如实说明。
+
+已为 AIDevSkyVision 开通私有仓库访问权限，API 密钥未写入仓库。
+
+感谢您审阅，期待您的反馈。
+
 高捷利
 
-署名和视频链接已填写；真实访问码仅填在 Gmail 私下草稿中，本模板不包含真实码。视频露脸和时长由用户确认。邀请已发出、待对方接受；邮件草稿已核对但未发送，等待用户审阅。
+## 发布、检查与剩余操作
 
-## 最终发布与敏感信息检查
-
-2026-11-11：已有验收访问码通过独立会话验证，含 4 场会议和已完成长会议，验证会话已退出；未打印或写入真实码。随后已按用户授权向 AIDevSkyVision 发出协作者邀请，状态为待接受；已创建并核对 Gmail 提交草稿，署名高捷利，包含私下评审访问码，未发送邮件。
-
-- 当前最近发布功能代码为 `d508489`，文本模型已通过真实调用验收并切换为 GPT-6.1 Terra；发布版本 `81bfc9d8-173a-42ef-824f-dce432be0793`，云端绑定已确认。部署前类型检查、构建和 59 项测试通过。单段说话人名称覆盖、恢复原间距并优化播放图标对齐、转写跟随/暂停同步均已发布，0007 已迁移；模型仍为 Terra，旧会议不会自动重跑。
-- `.dev.vars` / `.env`、`.local-test/`、`.wrangler/`、`dist/` 和依赖目录不进入 Git；只保留无真实密钥的配置示例。
-- 真实评审访问码只放私下提交邮件。不要将包含本地配置、验收凭据或数据库的整个项目目录打包发送；交付通过 Git 跟踪的源代码与公开音频下载链接。
-- 2026-11-10 本地检查：待提交及跟踪文件、304 个历史 Git blob、当前前端构建资源均未匹配到已知本地 API/R2 凭据、测试访问码或会话值；敏感目录未被跟踪，无超过 5 MiB 的待提交文件。本记录描述该次检查范围，不代替后续新增文件的复查。
-
-README 应包含配置、启动、运行、Cloudflare 部署步骤、服务与模型选择理由、完成与未完成功能、关键取舍。不得包含真实 API Key。
-
-来源：[Submission](https://github.com/AIDevSkyVision/meeting-assistant-take-home/blob/main/SUBMISSION.md)。
-
-素材筛选、格式与记录模板参见 [音频约定](audio.md)。
-
-## 实时助手发布补充（2026-11-11）
-
-可选实时助手已推送部署，0008 已迁移，线上短音频、问答、TTS 和网页连接已核对。真实设备与会议室测试仍待用户完成。上方仓库邮件模板已更新；Gmail 中此前建立的旧草稿尚未同步此次新增功能，待用户验收后再更新，邮件仍未发送。
+- 当前功能提交 `a23270d`，最近发布记录提交 `98d08ea`；部署版本 `251d79db-7efa-49f8-8647-1e9c6ff1f02c`，线上已迁移 0001–0009。详细检查范围见审查记录，不把短样本成功当成所有真机或长时间环境均通过。
+- `.dev.vars` / `.env`、`.local-test/`、`.wrangler/`、`dist/` 和依赖目录不进入 Git；此前发布检查未发现已知凭据或测试访问码进入源码或前端资源。
+- 真实访问码仅在私下邮件，不能将含本地配置、数据库、验收凭据或大型测试录音的整个目录打包提交。
+- 本次提交文档同步仅在本地；按用户约定，需用户明确说“推送”后才提交/推送。
+- Gmail 已更新并核对仍为草稿；最后由用户审阅并决定发送。当前未发送邮件。
